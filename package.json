@@ -1,0 +1,9 @@
+{
+  "name": "infinite-conjectures",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}

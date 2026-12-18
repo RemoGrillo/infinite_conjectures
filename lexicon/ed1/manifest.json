@@ -1,27 +1,27 @@
 {
  "edition": "ed1",
  "blockSize": 512,
- "total": 163060,
+ "total": 159804,
  "types": {
+  "molecule": {
+   "count": 20207,
+   "blocks": 40,
+   "source": "chebi"
+  },
   "process": {
-   "count": 18647,
-   "blocks": 37,
+   "count": 18426,
+   "blocks": 36,
    "source": "go"
   },
   "function": {
-   "count": 8465,
+   "count": 8301,
    "blocks": 17,
    "source": "go"
   },
   "component": {
-   "count": 3749,
+   "count": 3696,
    "blocks": 8,
    "source": "go"
-  },
-  "molecule": {
-   "count": 22646,
-   "blocks": 45,
-   "source": "chebi"
   },
   "family": {
    "count": 26483,
@@ -34,7 +34,7 @@
    "source": "pfam"
   },
   "celltype": {
-   "count": 2777,
+   "count": 2733,
    "blocks": 6,
    "source": "cl"
   },
@@ -44,8 +44,8 @@
    "source": "uberon"
   },
   "feature": {
-   "count": 1687,
-   "blocks": 4,
+   "count": 1327,
+   "blocks": 3,
    "source": "so"
   },
   "habitat": {
@@ -84,7 +84,12 @@
    "source": "hand"
   },
   "hedge": {
-   "count": 10,
+   "count": 20,
+   "blocks": 1,
+   "source": "hand"
+  },
+  "substitution": {
+   "count": 15,
    "blocks": 1,
    "source": "hand"
   }

@@ -55,13 +55,15 @@ BLOCKLIST = [
     "dead", "kill", "suicid", "apoptotic body", "obsolete", "deprecated", "anthrax", "plague",
     "smallpox", "ebola", "botulin", "ricin", "sarin", "nerve agent", "warfare", "carcass",
     "corpse", "feces", "faeces", "fecal", "faecal", "urine", "vomit", "abort", "fetal", "foetal",
-    "fetus", "embryo transfer", "human remains", "dsm", "icd",
+    "fetus", "embryo transfer", "human remains", "dsm", "icd", "anesthe", "anaesthe", "analges",
+    "sedat", "psychotrop", "antidepress", "narcos",
 ]
-# Extra words for biological processes only: immune and defence processes
+# Extra words for GO terms: immune and defence terms
 # would let a frame read as a pathogen evading or overcoming its host.
 PROCESS_BLOCK_RE = re.compile(r"\b(immun|defen[cs]e|antigen|interferon|interleukin|cytokine|evasion|"
                               r"complement activation|inflammasome|resistance|tolerance induction)", re.I)
 BLOCK_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in BLOCKLIST) + r")", re.I)
+DRUG_NAMES = set()  # filled by build_chebi: names of molecules with a drug-like role
 CHEBI_BY_NAME = {}  # filled by build_chebi, used to give hand-written amino acids their ChEBI ids
 CLEAN_RE = re.compile(r"^[A-Za-z0-9 ,'()+\-/.]+$")
 
@@ -171,6 +173,17 @@ def lower_first(s):
 
 # ---------------------------------------------------------------- sources
 
+DRUG_STEMS = re.compile(r"(mycin|micin|cillin|cycline|floxacin|platin|azepine|conazole)", re.I)
+
+
+def mentions_drug(label):
+    """GO names drugs mostly in 'response to X' terms."""
+    if DRUG_STEMS.search(label):
+        return True
+    m = re.match(r"^(?:cellular )?response to (.+?)(?: stimulus)?$", label.lower())
+    return bool(m and m.group(1) in DRUG_NAMES)
+
+
 def build_go():
     out = {"process": [], "function": [], "component": []}
     ns = {"biological_process": "process", "molecular_function": "function", "cellular_component": "component"}
@@ -179,7 +192,7 @@ def build_go():
             continue
         kind = ns.get(t.get("ns"))
         name = t["name"]
-        if kind == "process" and PROCESS_BLOCK_RE.search(name):
+        if PROCESS_BLOCK_RE.search(name) or mentions_drug(name):
             continue
         if kind and ok_label(name, 56) and name not in ("biological_process", "molecular_function", "cellular_component"):
             out[kind].append([name, t["id"]])
@@ -211,8 +224,23 @@ def build_chebi():
         "CHEBI:50903",  # carcinogenic agent
         "CHEBI:50904",  # allergen
         "CHEBI:33281",  # antimicrobial agent
+        "CHEBI:33232",  # application (pesticides, agrochemicals, dyes, ...)
     ], children)
     charge = re.compile(r"\(\d*[+-]\)|\d[+-]$|[+-]$|ium\b|ide\(")
+    # Roles named like pharmacology are bad too, wherever they sit in the tree.
+    strict_roles = set(bad_roles)
+    metabolite_roles = descendants(["CHEBI:25212"], children)  # metabolite
+    role_word = re.compile(r"(inhibitor|agonist|antagonist|drug|blocker|psychotrop|an(a)?esthetic|"
+                           r"analgesic|sedative|stimulant|depressant|neurotoxin|carcinogen|mutagen|teratogen|"
+                           r"insecticide|pesticide|herbicide|fungicide|acaricide|nematicide|rodenticide)", re.I)
+    role_ids = {r for rs in roles.values() for r in rs}
+    bad_roles |= {r for r in role_ids if role_word.search(names.get(r, ""))}
+    # Names of drugs that are not also natural metabolites, to keep them out
+    # of GO labels such as 'response to quetiapine'.
+    for i, rs in roles.items():
+        if (any(r in strict_roles for r in rs) and not any(r in metabolite_roles for r in rs)
+                and len(names[i]) >= 5):
+            DRUG_NAMES.add(names[i].lower())
     out = []
     for i in molecular:
         name = names[i]
@@ -221,6 +249,9 @@ def build_chebi():
         if not ok_label(name, 28, 3) or charge.search(name):
             continue
         if sum(c.isdigit() for c in name) > 3 or name.count(",") > 1 or "/" in name or "." in name:
+            continue
+        if re.search(r"(toxin|mycin|micin|cillin|cycline|floxacin|fipronil|nicotin|mesylate|hydrochloride|"
+                     r"hydrobromide|besylate|tosylate|metabolite)", name, re.I):
             continue
         if re.search(r"\b(group|residue|moiety|derivative|radical|anion|cation|zwitterion|ion|conjugate|polymer|entity)s?\b", name, re.I):
             continue
@@ -248,32 +279,53 @@ def build_pfam():
     return {"family": out, "duf": duf}
 
 
-DEMONYM = re.compile(r"^[A-Z][a-z]+(an|ian|ese|ish|ic|i)$")
+DEMONYM = re.compile(r"^([A-Z][a-z]+(an|ian|ese|ish)|Atlantic|Pacific|Arctic|Antarctic|Baltic|Adriatic|Arabic|"
+                     r"Celtic|Nordic|Germanic|Icelandic|Hispanic|Thai|Iraqi|Kuwaiti|Pakistani|Bangladeshi|Nepali|"
+                     r"Somali|Israeli|Saudi|Yemeni|Omani|Qatari|Bengali|Hindi|Swahili|Zulu|Masai|Maasai|Inuit|Sami)$")
 NOT_DEMONYM = {"Pelican", "Toucan", "Organic", "Common", "Golden", "Woman", "Swan", "Puffin",
                "Bluefin", "Garden", "Mountain", "Ocean", "Lichen", "Raccoon", "Urchin", "Wren"}
 
 
 class ProperSet(set):
     lowered = set()
+    epithets = set()
+
+    def is_proper(self, w, head):
+        if w.endswith("'s") or w.endswith("s'") or w.endswith("'"):
+            return True                       # Cook's petrel
+        if any(ch.isupper() for ch in w[1:]) or any(ch.isdigit() for ch in w):
+            return True                       # McCown's, odd tokens
+        low = head.lower()
+        if DEMONYM.match(head) and head not in NOT_DEMONYM and low not in self.lowered:
+            return True                       # Japanese, Mexican
+        if low + "ensis" in self.epithets or low[:-1] + "ensis" in self.epithets or low + "iensis" in self.epithets:
+            return True                       # Oregon (oregonensis), California (californiensis)
+        return w in self                      # capitalized in the middle of other names
 
 
 def common_name(c, proper):
+    """UniProt capitalizes every common name. Lower-case the first word unless
+    there is evidence that it is a proper name."""
     c = c.strip()
     words = c.split(" ")
     w = words[0]
     head = w.split("-")[0]
-    if head.lower() in proper.lowered and not w.endswith("'s") and not DEMONYM.match(w) and not (
-            w in proper and head.lower() not in proper.lowered):
-        words[0] = w[0].lower() + w[1:]
-        return " ".join(words)
-    keep = (
-        w.endswith("'s") or w.endswith("s'") or w in proper
-        or (DEMONYM.match(w) and w not in NOT_DEMONYM and w.lower() not in proper.lowered)
-        or any(ch.isupper() for ch in w[1:]) or any(ch.isdigit() for ch in w)
-    )
-    if not keep:
-        words[0] = w[0].lower() + w[1:]
+    if proper.is_proper(w, head):
+        return c
+    words[0] = w[0].lower() + w[1:]
     return " ".join(words)
+
+
+def definition_words():
+    """Lower-case English words used in the definitions of GO, CL, Uberon and ENVO."""
+    words = set()
+    word = re.compile(r"\b[a-z][a-z']+\b")
+    for fname in ("go-basic.obo", "cl-basic.obo", "uberon-basic.obo", "envo.obo"):
+        with open(VENDOR / fname, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("def: "):
+                    words.update(word.findall(line.split('"')[1] if '"' in line else line))
+    return words
 
 
 def build_uniprot(vocab):
@@ -306,12 +358,9 @@ def build_uniprot(vocab):
                 upper[w] += 1
             elif w[:1].islower():
                 lower[w] += 1
-    proper = ProperSet()
-    for e in entries:
-        w = e.get("C", "").split(" ")[0]
-        if w[:1].isupper() and lower.get(w[0].lower() + w[1:], 0) <= upper.get(w, 0):
-            proper.add(w)
+    proper = ProperSet(w for w in upper if upper[w] > lower.get(w[0].lower() + w[1:], 0))
     proper.lowered = set(lower) | vocab
+    proper.epithets = {e["N"].split(" ")[1] for e in entries if len(e["N"].split(" ")) > 1}
     binomial = re.compile(r"^([A-Z][a-z]+) ([a-z][a-z\-]+)$")
     kinds = {"B": "microbe", "A": "microbe", "E": "eukaryote"}
     out = {"microbe": [], "eukaryote": [], "creature": []}
@@ -343,7 +392,7 @@ def build_uniprot(vocab):
     return out
 
 
-def build_simple_obo(fname, prefix, kind, maxlen, transform=None, roots=None, extra_ok=None):
+def build_simple_obo(fname, prefix, kind, maxlen, transform=None, roots=None, extra_ok=None, exclude=None):
     terms, children = [], defaultdict(list)
     for t in obo_terms(VENDOR / fname):
         if t.get("obsolete") or "name" not in t:
@@ -353,6 +402,8 @@ def build_simple_obo(fname, prefix, kind, maxlen, transform=None, roots=None, ex
         if t["id"].startswith(prefix + ":"):
             terms.append(t)
     keep = descendants(roots, children) if roots else None
+    if exclude:
+        keep -= descendants(exclude, children)
     out, seen = [], set()
     for t in terms:
         if keep is not None and t["id"] not in keep:
@@ -369,7 +420,7 @@ def build_simple_obo(fname, prefix, kind, maxlen, transform=None, roots=None, ex
 
 def plain_celltype(s):
     # drop transcriptomic cluster names such as 'LSX Prdm12 Slit2 Gaba striatum neuron (Mmus)'
-    if "(" in s:
+    if "(" in s or "," in s:
         return False
     odd = [w for w in s.split(" ") if any(c.isdigit() for c in w) or sum(c.isupper() for c in w) > 1]
     return len(odd) <= 1 and sum(c.isdigit() for c in s) <= 2
@@ -377,6 +428,8 @@ def plain_celltype(s):
 
 def plain_feature(s):
     # SO names use underscores for hyphens and slashes too: 'H_ACA_box' -> 'H ACA box' is unreadable
+    if re.fullmatch(r"[A-Z0-9]{1,4}", s):  # bare acronyms such as 'UST', 'PCB'
+        return False
     return not re.search(r"\b[A-Z0-9]{1,3} [A-Z0-9]{1,3}\b", s)
 
 
@@ -431,13 +484,18 @@ def hand_lists():
     ]
     hedges = [
         "may", "might", "could", "may occasionally", "may sometimes", "may, under some conditions,",
-        "may in principle", "could plausibly", "may quietly", "may still",
+        "may in principle", "could plausibly", "may well", "may still",
+        "may perhaps", "might occasionally", "could conceivably", "may at times",
+        "may, in some populations,", "may already", "might well", "may, at least in culture,",
+        "may, against expectation,", "may, rarely,",
     ]
+    substitutions = [f"{a}-to-{b}" for a in "ACGT" for b in "ACGT" if a != b] + ["A-to-I", "C-to-U", "U-to-C"]
     return {
         "codon": [[c, "codon:" + c] for c in codons],
         "aminoacid": [[n, CHEBI_BY_NAME.get(n) or CHEBI_BY_NAME.get("l-" + n) or "hand:aminoacid:" + n] for n in amino],
         "technique": [[t, "hand:technique:%02d" % k] for k, t in enumerate(techniques)],
         "hedge": [[h, "hand:hedge:%02d" % k] for k, h in enumerate(hedges)],
+        "substitution": [[x, "hand:substitution:" + x] for x in substitutions],
     }
 
 
@@ -461,19 +519,28 @@ def main():
     fetch(force=args.fetch)
 
     types = {}
+    types.update(build_chebi())   # first: it fills DRUG_NAMES
     types.update(build_go())
-    types.update(build_chebi())
     types.update(build_pfam())
     types.update(build_simple_obo("cl-basic.obo", "CL", "celltype", 48, extra_ok=plain_celltype))
     types.update(build_simple_obo("uberon-basic.obo", "UBERON", "anatomy", 40, extra_ok=few_digits))
     types.update(build_simple_obo("so.obo", "SO", "feature", 40, transform=lambda s: s.replace("_", " "),
-                                  roots=["SO:0000110"], extra_ok=plain_feature))  # sequence_feature: no attributes or variants
+                                  roots=["SO:0000110"], exclude=[
+                                      "SO:0001059",  # sequence_alteration
+                                      "SO:0000240",  # chromosome_variation
+                                      "SO:0001410",  # experimental_feature
+                                      "SO:0001060",  # sequence_variant
+                                      "SO:0001507",  # variant_collection
+                                      "SO:0000250",  # modified_RNA_base_feature
+                                      "SO:0001237",  # amino_acid
+                                  ], extra_ok=plain_feature))  # sequence_feature: no attributes or variants
     types.update(build_simple_obo(
         "envo.obo", "ENVO", "habitat", 40,
         roots=["ENVO:00000428", "ENVO:00010483", "ENVO:01000813", "ENVO:01000254"],
         extra_ok=few_digits))
     vocab = {w for k in ("process", "component", "anatomy", "habitat", "celltype")
              for row in types[k] for w in re.split(r"[ \-]", row[0]) if w[:1].islower()}
+    vocab |= definition_words()
     types.update(build_uniprot(vocab))
     types.update(hand_lists())
 
@@ -481,7 +548,7 @@ def main():
         "process": "go", "function": "go", "component": "go", "molecule": "chebi", "family": "pfam", "duf": "pfam",
         "microbe": "uniprot", "eukaryote": "uniprot", "creature": "uniprot",
         "celltype": "cl", "anatomy": "uberon", "feature": "so", "habitat": "envo",
-        "codon": "hand", "aminoacid": "hand", "technique": "hand", "hedge": "hand",
+        "codon": "hand", "aminoacid": "hand", "technique": "hand", "hedge": "hand", "substitution": "hand",
     }
 
     for kind in types:
