@@ -351,3 +351,7 @@ table.plain td.num { font-family: var(--mono); font-size: 12px; text-align: righ
   .column, .wide { padding: 0 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+
+/* long prose pages (About, Methods) */
+.prose h2 { margin: 34px 0 10px; }
+.prose .page-head h1 + p { margin-top: 10px; }

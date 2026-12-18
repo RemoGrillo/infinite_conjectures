@@ -122,7 +122,7 @@ async function shelf(app, S, arg, token) {
   <div class="column">
     <header class="page-head"><div class="eyebrow">Shelf ${fmtBig(k)} of ${fmtBig(shelves)}</div>
       <h1>Hexagon ${fmtBig(loc.hexagon)}, wall ${loc.wall}, shelf ${loc.shelfNo}</h1>
-      <p>Each shelf holds ${VOLUMES} volumes, five shelves to a wall and ${WALLS} walls to a hexagon, after Borges.
+      <p>Each shelf holds ${VOLUMES} volumes, as in Borges's library; here five shelves make a wall and ${WALLS} walls a hexagon.
       This one holds the addresses from <span class="mono">${S.library.format(first)}</span> to <span class="mono">${S.library.format(last)}</span>.
       Neighbouring addresses are unrelated on purpose.</p></header>
     ${tabs("shelf")}
