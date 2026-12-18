@@ -1,0 +1,75 @@
+Infinite Conjectures
+====================
+
+A parody. Not affiliated with or endorsed by Anthropic.
+
+This repository has no licence file yet: the owner will choose one. The
+notices below cover third-party material that the site redistributes.
+
+
+Lexicon (lexicon/ed1/)
+----------------------
+
+The Simplicius lexicon is a filtered, shuffled selection of term labels and
+identifiers taken from the open sources below, built by
+tools/build_lexicon.py. Terms were selected and reformatted (underscores
+turned into spaces, first letters lower-cased, parenthetical strain names
+removed); no definitions are included. The exact versions are also recorded
+in lexicon/ed1/manifest.json. All downloads were made on 18 December 2026.
+
+Gene Ontology (GO), go-basic.obo
+  Version:  releases/2026-07-26
+  Licence:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Source:   https://purl.obolibrary.org/obo/go/go-basic.obo
+  Credit:   The Gene Ontology Consortium, https://geneontology.org
+
+ChEBI (Chemical Entities of Biological Interest), chebi_lite.obo
+  Version:  release 258 (file dated 17 December 2026)
+  Licence:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Source:   https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_lite.obo
+  Credit:   ChEBI, EMBL-EBI, https://www.ebi.ac.uk/chebi/
+
+Pfam, Pfam-A.clans.tsv.gz
+  Version:  Pfam 39.0
+  Licence:  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  Source:   https://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/
+  Credit:   The Pfam consortium, hosted by InterPro at EMBL-EBI
+
+UniProt controlled vocabulary of species, speclist.txt
+  Version:  UniProtKB release 2026_04 (4 November 2026)
+  Licence:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Source:   https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/complete/docs/speclist.txt
+  Credit:   Copyrighted by the UniProt Consortium, see https://www.uniprot.org/terms
+
+Cell Ontology (CL), cl-basic.obo
+  Version:  2026-11-13
+  Licence:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Source:   https://purl.obolibrary.org/obo/cl/cl-basic.obo
+  Credit:   The Cell Ontology developers, https://obophenotype.github.io/cell-ontology/
+
+Uberon multi-species anatomy ontology, uberon-basic.obo
+  Version:  2026-11-05
+  Licence:  CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+            (as declared in the file header)
+  Source:   https://purl.obolibrary.org/obo/uberon/uberon-basic.obo
+  Credit:   The Uberon developers, https://uberon.github.io
+
+Sequence Ontology (SO), so.obo
+  Version:  2026-08-07
+  Licence:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+            (the file header declares none; the licence is the one in the
+            LICENSE file of github.com/The-Sequence-Ontology/SO-Ontologies)
+  Source:   https://purl.obolibrary.org/obo/so.obo
+  Credit:   The Sequence Ontology project, http://www.sequenceontology.org
+
+Environment Ontology (ENVO), envo.obo
+  Version:  releases/2026-10-23
+  Licence:  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  Source:   https://purl.obolibrary.org/obo/envo.obo
+  Credit:   The ENVO developers, https://sites.google.com/site/environmentontology/
+
+Hand-written lists (codons, amino acids, techniques, hedges) were written for
+this project. Amino-acid identifiers are ChEBI identifiers looked up by name.
+
+None of these projects endorses Infinite Conjectures. The conjectures the
+site generates combine these terms at random and assert nothing about them.

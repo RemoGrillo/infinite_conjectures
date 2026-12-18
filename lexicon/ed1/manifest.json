@@ -1,0 +1,140 @@
+{
+ "edition": "ed1",
+ "blockSize": 512,
+ "total": 163060,
+ "types": {
+  "process": {
+   "count": 18647,
+   "blocks": 37,
+   "source": "go"
+  },
+  "function": {
+   "count": 8465,
+   "blocks": 17,
+   "source": "go"
+  },
+  "component": {
+   "count": 3749,
+   "blocks": 8,
+   "source": "go"
+  },
+  "molecule": {
+   "count": 22646,
+   "blocks": 45,
+   "source": "chebi"
+  },
+  "family": {
+   "count": 26483,
+   "blocks": 52,
+   "source": "pfam"
+  },
+  "duf": {
+   "count": 25685,
+   "blocks": 51,
+   "source": "pfam"
+  },
+  "celltype": {
+   "count": 2777,
+   "blocks": 6,
+   "source": "cl"
+  },
+  "anatomy": {
+   "count": 14006,
+   "blocks": 28,
+   "source": "uberon"
+  },
+  "feature": {
+   "count": 1687,
+   "blocks": 4,
+   "source": "so"
+  },
+  "habitat": {
+   "count": 2068,
+   "blocks": 5,
+   "source": "envo"
+  },
+  "microbe": {
+   "count": 2484,
+   "blocks": 5,
+   "source": "uniprot"
+  },
+  "eukaryote": {
+   "count": 18973,
+   "blocks": 38,
+   "source": "uniprot"
+  },
+  "creature": {
+   "count": 15193,
+   "blocks": 30,
+   "source": "uniprot"
+  },
+  "codon": {
+   "count": 64,
+   "blocks": 1,
+   "source": "hand"
+  },
+  "aminoacid": {
+   "count": 48,
+   "blocks": 1,
+   "source": "hand"
+  },
+  "technique": {
+   "count": 75,
+   "blocks": 1,
+   "source": "hand"
+  },
+  "hedge": {
+   "count": 10,
+   "blocks": 1,
+   "source": "hand"
+  }
+ },
+ "sources": {
+  "go": {
+   "url": "https://purl.obolibrary.org/obo/go/go-basic.obo",
+   "version": "releases/2026-07-26",
+   "license": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "chebi": {
+   "url": "https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_lite.obo",
+   "version": "chebi/258",
+   "license": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "cl": {
+   "url": "https://purl.obolibrary.org/obo/cl/cl-basic.obo",
+   "version": "cl/releases/2026-11-13/cl-basic.owl",
+   "license": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "uberon": {
+   "url": "https://purl.obolibrary.org/obo/uberon/uberon-basic.obo",
+   "version": "uberon/releases/2026-11-05/uberon-basic.owl",
+   "license": "http://creativecommons.org/licenses/by/3.0/"
+  },
+  "so": {
+   "url": "https://purl.obolibrary.org/obo/so.obo",
+   "version": "2026-08-07",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "licenseNote": "from the SO-Ontologies repository LICENSE, not the file header"
+  },
+  "envo": {
+   "url": "https://purl.obolibrary.org/obo/envo.obo",
+   "version": "releases/2026-10-23",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "pfam": {
+   "url": "https://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.clans.tsv.gz",
+   "version": "Pfam 39.0",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "uniprot": {
+   "url": "https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/complete/docs/speclist.txt",
+   "version": "UniProtKB 2026_04 (04-Nov-2026)",
+   "license": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "hand": {
+   "url": "",
+   "version": "ed1",
+   "license": "written for this project"
+  }
+ }
+}
