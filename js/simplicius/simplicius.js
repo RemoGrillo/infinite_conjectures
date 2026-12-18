@@ -157,14 +157,35 @@ export class Simplicius {
   }
 
   // The issue of the day: 270 conjectures, determined by the date (YYYY-MM-DD),
-  // spread over the eight sections.
+  // spread over the eight sections. To keep the page light, every slot type
+  // draws its terms from one block of the day, so an issue needs only one
+  // lexicon block per type.
   issue(date, size = 270) {
     const rng = new Rng(`simplicius:${this.edition}:issue:${date}`);
+    const bs = this.lex.blockSize;
+    const block = {};
+    for (const [type, t] of Object.entries(this.lex.types)) block[type] = rng.int(t.blocks);
+    const draw = (type) => {
+      const first = block[type] * bs;
+      const len = Math.min(bs, this.lex.count(type) - first);
+      return first + rng.int(len);
+    };
     const per = SECTIONS.map((_, i) => Math.floor(size / SECTIONS.length) + (i < size % SECTIONS.length ? 1 : 0));
-    return SECTIONS.map((s, i) => ({
-      section: s,
-      entries: Array.from({ length: per[i] }, () => this.randomFrom(rng, s.id)),
-    }));
+    return SECTIONS.map((s, i) => {
+      const pool = this.frames.filter((f) => f.section === s.id);
+      return {
+        section: s,
+        entries: Array.from({ length: per[i] }, () => {
+          const f = rng.pick(pool);
+          return { frame: f.id, fillers: f.slots.map(draw) };
+        }),
+      };
+    });
+  }
+
+  // Issue number: issue 1 is the launch day.
+  static issueNumber(date, launch = "2026-12-18") {
+    return Math.floor((Date.parse(date) - Date.parse(launch)) / 86400000) + 1;
   }
 
   // ------------------------------------------------------------ search
