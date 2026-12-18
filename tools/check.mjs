@@ -142,15 +142,20 @@ function formErrors(text, html, segs) {
 section("Form of bodies");
 {
   const rng = new Rng("check:bodies");
-  const n = quick ? 50 : 300;
+  const n = quick ? 50 : 1000;
   for (let i = 0; i < n; i++) {
-    const c = await S.conjecture(L.format(rng.big(L.N)));
+    // the first is a conjecture that once showed both faults
+    const c = await S.conjecture(i ? L.format(rng.big(L.N)) : "1.0JW0-9YKT-6C54-5");
     const parts = [c.significance, c.summary, c.card.text, c.questions.lead,
       ...c.evidence.flatMap((e) => [e.heading, e.body]),
       ...c.questions.items.flatMap((q) => [q.q, q.a]),
       ...c.references.flatMap((r) => [r.title, r.authors, r.journal, r.gloss]),
       ...c.data.map((d) => d.name)];
     for (const p of parts) {
+      const plain = p.replace(/<[^>]+>/g, "");
+      // a sentence that names two terms must name two different ones
+      const twice = plain.match(/(?:^|[\s(])([A-Za-z][^.,;:()]{5,}?) and \1(?![\w-])/);
+      if (twice) fail(`the same term twice in ${c.address}: "${twice[1]}"`);
       if (/undefined|NaN|\[object|\{|\}/.test(p)) fail(`template leak in ${c.address}: ${p}`);
       if (/ {2}|\s[,.](?!\d)/.test(p.replace(/<[^>]+>/g, ""))) fail(`spacing in ${c.address}: ${p}`);
       if ((p.match(/<i>/g) || []).length !== (p.match(/<\/i>/g) || []).length) fail(`italics in ${c.address}: ${p}`);
@@ -161,8 +166,14 @@ section("Form of bodies");
     }
     for (const d of c.data) if (!/^(BABEL-\d{7}|HEXAGON-\d{4}\.\d{2})$/.test(d.id)) fail(`data id ${d.id}`);
     if (!c.links.pubmed.startsWith("https://pubmed.ncbi.nlm.nih.gov/?term=")) fail("pubmed link");
+    // figure labels: never reduced to dots, never starting with them
+    const svg = renderFigure(c);
+    for (const m of svg.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)) {
+      const l = m[1].trim();
+      if (!l || /^…/.test(l) || !l.replace(/[…\s.]/g, "")) fail(`figure label "${l}" in ${c.address} (${c.figure})`);
+    }
   }
-  console.log(`  ${n} bodies checked`);
+  console.log(`  ${n} bodies and their figures checked`);
 }
 
 // ------------------------------------------------------------------ search

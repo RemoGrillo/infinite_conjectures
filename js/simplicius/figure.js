@@ -13,10 +13,15 @@ import { escapeHTML } from "./grammar.js";
 
 const W = 800, H = 640;
 const CHAR = 7.4;  // average advance of the 13 px sans, in px
+const BASE = { "fig-text": 13, "fig-label": 14, "fig-small": 12, "fig-tiny": 10.5 };
+const advance = (size, cls) => CHAR * size / 13 * (cls.includes("fig-label") ? 1.08 : 1);
 
-function wrap(text, width, maxLines = 3) {
-  const max = Math.max(4, Math.floor(width / CHAR));
-  const words = String(text).split(/\s+/);
+// Break `text` into at most `maxLines` lines of `max` characters. A label is
+// never reduced to dots: when it must be cut, it keeps its beginning, at a
+// word boundary when there is one, or inside the first word otherwise.
+function wrap(text, max, maxLines = 3) {
+  max = Math.max(6, max);
+  const words = String(text).split(/\s+/).filter(Boolean);
   const lines = [];
   let cur = "";
   for (const w of words) {
@@ -25,20 +30,37 @@ function wrap(text, width, maxLines = 3) {
     else { lines.push(cur); cur = w; }
   }
   if (cur) lines.push(cur);
-  if (lines.length > maxLines) {
-    lines.length = maxLines;
-    lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, "") + " …";
-  }
-  return lines.map((l) => (l.length > max + 2 ? l.slice(0, max) + "…" : l));
+  const fits = lines.length <= maxLines && lines.every((l) => l.length <= max);
+  if (fits) return { lines, fits };
+  const out = lines.slice(0, maxLines);
+  const last = maxLines - 1;
+  if (lines.length > maxLines) out[last] = lines.slice(last).join(" ");
+  const cut = (l) => {
+    if (l.length <= max) return l;
+    const room = l.slice(0, max - 1);
+    const sp = room.lastIndexOf(" ");
+    return (sp >= 4 ? room.slice(0, sp) : room).replace(/[\s,;:–-]+$/, "") + "…";
+  };
+  return { lines: out.map(cut), fits: false };
 }
 
-function text(x, y, str, { anchor = "middle", cls = "fig-text", width = 180, lines = 3, italic = false, size } = {}) {
-  const ls = wrap(str, width, lines);
-  const lh = size ? size * 1.25 : 16;
-  const y0 = y - ((ls.length - 1) * lh) / 2;
-  const style = (italic ? "font-style:italic;" : "") + (size ? `font-size:${size}px;` : "");
-  return `<text x="${x}" y="${y0}" text-anchor="${anchor}" class="${cls}"${style ? ` style="${style}"` : ""}>` +
-    ls.map((l, i) => `<tspan x="${x}" dy="${i ? lh : 0}">${escapeHTML(l)}</tspan>`).join("") + "</text>";
+// A label: wrapped into `lines` lines of `width` px; when it does not fit,
+// the type is reduced (down to 80 %) before anything is cut. With `top`, the
+// first line sits at y; otherwise the block is centred on it.
+function text(x, y, str, { anchor = "middle", cls = "fig-text", width = 180, lines = 3, italic = false, size, top = false } = {}) {
+  const base = size || BASE[cls.split(" ")[0]] || 13;
+  let sz = base, ls;
+  for (const k of [1, 0.9, 0.8]) {
+    sz = base * k;
+    const r = wrap(str, Math.floor(width / advance(sz, cls)), lines);
+    ls = r.lines;
+    if (r.fits) break;
+  }
+  const lh = sz * 1.25;
+  const y0 = top ? y : y - ((ls.length - 1) * lh) / 2;
+  const style = (italic ? "font-style:italic;" : "") + (sz !== BASE[cls.split(" ")[0]] ? `font-size:${r1(sz)}px;` : "");
+  return `<text x="${x}" y="${r1(y0)}" text-anchor="${anchor}" class="${cls}"${style ? ` style="${style}"` : ""}>` +
+    ls.map((l, i) => `<tspan x="${x}" dy="${i ? r1(lh) : 0}">${escapeHTML(l)}</tspan>`).join("") + "</text>";
 }
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -172,7 +194,7 @@ function tree(c, rng) {
   while (leaves.length < 5) leaves.push({ type: "creature", label: `unnamed relative ${leaves.length}` });
   const traits = by(["molecule", "function", "family", "duf", "feature", "process", "aminoacid", "component"]).slice(0, 3);
   let out = "";
-  const top = 110, step = 82, x0 = 60, xLeaf = 360;
+  const top = 170, step = 74, x0 = 60, xLeaf = 340;
   const ys = leaves.map((_, i) => top + i * step);
   // a ladder-like cladogram: ((((0,1),2),3),4) with jittered depths
   let cx = xLeaf - rng.range(40, 70), cy = (ys[0] + ys[1]) / 2;
@@ -185,12 +207,12 @@ function tree(c, rng) {
   }
   out += `<line x1="${x0}" y1="${cy}" x2="${cx}" y2="${cy}" class="fig-branch"/>`;
   leaves.forEach((l, i) => {
-    out += text(xLeaf + 12, ys[i] + 5, l.label, { anchor: "start", width: 200, lines: 1, italic: isItalic(l) });
+    out += text(xLeaf + 12, ys[i] + 5, l.label, { anchor: "start", width: 180, lines: 2, italic: isItalic(l) });
   });
   // presence / absence matrix
-  const colX = (j) => 600 + j * 64;
+  const colX = (j) => 572 + j * 62;
   traits.forEach((t, j) => {
-    out += `<g transform="translate(${colX(j)},${top - 28}) rotate(-35)">` +
+    out += `<g transform="translate(${colX(j) - 4},${top - 26}) rotate(-50)">` +
       text(0, 0, t.label, { anchor: "start", cls: "fig-small", width: 150, lines: 1 }) + "</g>";
     leaves.forEach((_, i) => {
       const on = i === 0 || rng.chance(0.45);
@@ -226,7 +248,7 @@ function bars(c, rng) {
     out += `<rect x="${x}" y="${bottom - h}" width="${bw}" height="${h}" class="fig-bar${i === 0 ? " fig-accent" : ""}"/>`;
     const err = rng.range(4, 18) * (bottom - top) / 100;
     out += `<line x1="${x + bw / 2}" y1="${bottom - h - err}" x2="${x + bw / 2}" y2="${bottom - h + Math.min(err, h)}" class="fig-proposed"/>`;
-    out += text(x + bw / 2, bottom + 30, cat.label, { cls: "fig-small", width: slot - 8, lines: 3, italic: isItalic(cat) });
+    out += text(x + bw / 2, bottom + 22, cat.label, { cls: "fig-small", width: slot - 8, lines: 3, italic: isItalic(cat), top: true });
   });
   return out;
 }
@@ -310,7 +332,7 @@ export function renderChart(chart) {
       const hh = (bottom - top - 12) * v / max;
       out += `<rect x="${r1(x)}" y="${r1(bottom - hh)}" width="${r1(bw)}" height="${r1(hh)}" class="fig-bar${i === 0 ? " fig-accent" : ""}"/>`;
       out += `<text x="${r1(x + bw / 2)}" y="${r1(bottom - hh - 4)}" text-anchor="middle" class="fig-tiny">${v}</text>`;
-      const lab = chart.labels[i].length > 16 ? chart.labels[i].slice(0, 15) + "…" : chart.labels[i];
+      const lab = wrap(chart.labels[i], 16, 1).lines[0] || "";
       out += `<text x="${r1(x + bw / 2)}" y="${bottom + 16}" text-anchor="middle" class="fig-tiny"${chart.italic ? ' style="font-style:italic"' : ""}>${escapeHTML(lab)}</text>`;
     });
   }

@@ -87,7 +87,7 @@ export async function render(app, { match, token }) {
       <div class="conj-top"><a class="tlink" href="/c/${nextAddr}">Next conjecture ${ARROW}</a></div>
       <h1 class="conj-title" id="title">${stripsHTML(c.segments)}</h1>
       <hr class="short-rule">
-      <p class="conj-addr">Conjecture <span id="addr">${state.spin ? "1.····-····-····-·" : c.address}</span></p>
+      <p class="conj-addr">Conjecture <span class="var-addr" id="addr">${state.spin ? "1.····-····-····-·" : c.address}</span></p>
 
       <div class="column">
         <section class="sig" id="sig" aria-labelledby="sig-h">
@@ -237,7 +237,7 @@ export async function render(app, { match, token }) {
     history.replaceState(null, "", location.href);
     await document.fonts?.ready;
     if (!app.current(token)) return;
-    const run = spin(title, S);
+    const run = spin(title, S, { start: state.t0 });
     const skip = (e) => {
       if (e.type === "keydown" && ["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
       run.skip();

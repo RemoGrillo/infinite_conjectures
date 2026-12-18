@@ -1,8 +1,9 @@
 // The slot machine: every movable part of a title is a reel. Inside a small
-// window, other terms of the same type run past; the reels stop one after
-// the other, left to right, and land on the terms of the address, which
-// were decided before the first one moved. The final text is in the page
-// from the start (transparent while the reels run), so nothing reflows.
+// window one line high, other terms of the same type run past; the reels stop
+// one after the other, left to right, and land on the terms of the address,
+// which were decided before the first one moved. The final text is in the
+// page from the start (transparent while the reels run), so nothing reflows;
+// a term that wraps gets one window per line.
 
 import { esc } from "./common.js";
 import { ITALIC_TYPES } from "../simplicius/frames.js";
@@ -26,43 +27,84 @@ function pool(S, type, n, seed) {
 }
 
 const ease = (s) => 1 - Math.pow(1 - s, 3);
+const D = 400;                            // deceleration, ms
+const B = 220;                            // the small bounce after it, ms
+
+// The block that holds the title: reel windows are placed inside it.
+const hostOf = (el) => el.closest("p, h1, h2, h3, li, div") || el.parentElement;
+
+// The line fragments of an inline term, each with the words that fall on it.
+function fragments(el, host) {
+  const hr = host.getBoundingClientRect();
+  const ox = hr.left + host.clientLeft - host.scrollLeft;
+  const oy = hr.top + host.clientTop - host.scrollTop;
+  const rects = [...el.getClientRects()].filter((r) => r.width > 0.5);
+  const frags = rects.map((r) => ({ r, words: [] }));
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const m of node.data.matchAll(/\S+/g)) {
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].length);
+      const wr = range.getBoundingClientRect();
+      const cy = wr.top + wr.height / 2;
+      let best = frags[0], bd = Infinity;
+      for (const f of frags) {
+        const d = Math.abs(f.r.top + f.r.height / 2 - cy);
+        if (d < bd) { bd = d; best = f; }
+      }
+      best?.words.push(m[0]);
+    }
+  }
+  return frags.filter((f) => f.words.length).map((f) => ({
+    left: f.r.left - ox, top: f.r.top - oy, width: f.r.width, height: f.r.height, text: f.words.join(" "),
+  }));
+}
 
 // Spin the reels inside `root` (elements .strip-text with data-type).
-//   stops   times (ms from the start) at which each reel stops, in order
-//   returns a promise resolved when every reel has stopped; .skip() ends it now
-export function spin(root, S, { stops, onStop } = {}) {
+//   stops     times (ms from `start`) at which each reel is still, bounce included
+//   start     performance.now() of the click that asked for the spin
+//   returns { done, skip }: done resolves when every reel has stopped
+export function spin(root, S, { stops, start, onStop } = {}) {
   const reels = [...root.querySelectorAll(".strip-text[data-type]")];
   let skipNow = null;
   const done = new Promise((resolve) => {
     if (!reels.length || reducedMotion()) { resolve(); return; }
     const n = reels.length;
     stops = stops || defaultStops(n);
-    const D = 520;                          // deceleration, ms
+    const now0 = performance.now();
+    const late = start && start <= now0 && now0 - start < 3000 ? now0 - start : 0;
     const states = reels.map((el, k) => {
       const type = el.dataset.type;
-      const T = stops[Math.min(k, stops.length - 1)];
+      const host = hostOf(el);
+      if (getComputedStyle(host).position === "static") host.style.position = "relative";
+      const lh = parseFloat(getComputedStyle(host).lineHeight) || el.getBoundingClientRect().height || 30;
+      // the time the reel starts to bounce, measured from now
+      const T = Math.max(D + 100 + k * 60, stops[Math.min(k, stops.length - 1)] - B - late);
       const rate = 16 / 1000;               // items per ms at full speed
       const M = Math.max(4, Math.round(rate * (T - (2 * D) / 3)));
       const v = M / (T - (2 * D) / 3);
-      const terms = pool(S, type, M + 2, (k + 1) * 2654435761 ^ (Date.now() & 0xffff));
-      const finalHTML = el.innerHTML;
+      const italic = !!el.querySelector("i") || ITALIC_TYPES.has(type);
       const capital = /^[A-Z]/.test(el.textContent);
-      const item = (t) => {
+      const item = (t, cap) => {
         let s = t;
-        if (capital && /^[a-z]/.test(s)) s = s[0].toUpperCase() + s.slice(1);
-        return ITALIC_TYPES.has(type) ? `<i>${esc(s)}</i>` : esc(s);
+        if (cap && /^[a-z]/.test(s)) s = s[0].toUpperCase() + s.slice(1);
+        return italic ? `<i>${esc(s)}</i>` : esc(s);
       };
-      const win = document.createElement("span");
-      win.className = "reel";
-      win.setAttribute("aria-hidden", "true");
-      const items = terms.slice(0, M).map(item);
-      items.push(finalHTML, item(terms[M] || ""));
-      win.innerHTML = `<span class="reel-track">${items.map((h) => `<span class="reel-item">${h}</span>`).join("")}</span>`;
+      const wins = fragments(el, host).map((f, j) => {
+        const terms = pool(S, type, M + 2, (k + 1) * 2654435761 ^ (j + 1) * 40503 ^ (Date.now() & 0xffff));
+        const items = terms.slice(0, M).map((t) => item(t, capital && j === 0));
+        items.push(italic ? `<i>${esc(f.text)}</i>` : esc(f.text), item(terms[M] || "", false));
+        const win = document.createElement("span");
+        win.className = `reel ${[...el.closest(".strip")?.classList || []].find((c) => /^v\d$/.test(c)) || ""}`;
+        win.setAttribute("aria-hidden", "true");
+        win.style.cssText = `left:${f.left}px;top:${f.top + f.height / 2 - lh / 2}px;width:${f.width}px;--h:${lh}px`;
+        win.innerHTML = `<span class="reel-track">${items.map((h) => `<span class="reel-item">${h}</span>`).join("")}</span>`;
+        host.append(win);
+        return win;
+      });
       el.classList.add("spinning");
-      el.append(win);
-      const h = el.getBoundingClientRect().height || 30;
-      win.style.setProperty("--h", `${h}px`);
-      return { el, win, h, track: win.firstChild, T, M, v, stopped: false };
+      return { el, wins, h: lh, tracks: wins.map((w) => w.firstChild), T, M, v, stopped: false };
     });
 
     const t0 = performance.now();
@@ -70,7 +112,7 @@ export function spin(root, S, { stops, onStop } = {}) {
     const finish = (s) => {
       if (s.stopped) return;
       s.stopped = true;
-      s.win.remove();
+      s.wins.forEach((w) => w.remove());
       s.el.classList.remove("spinning");
       s.el.classList.add("landed");
       setTimeout(() => s.el.classList.remove("landed"), 400);
@@ -81,41 +123,46 @@ export function spin(root, S, { stops, onStop } = {}) {
       let running = 0;
       for (const s of states) {
         if (s.stopped) continue;
-        const h = s.h;
         let p;
         if (t < s.T - D) p = s.v * t;
         else if (t < s.T) p = s.v * (s.T - D) + (s.v * D / 3) * ease((t - (s.T - D)) / D);
-        else if (t < s.T + 260) {
-          const u = (t - s.T) / 260;     // small bounce past the term, and back
+        else if (t < s.T + B) {
+          const u = (t - s.T) / B;       // small bounce past the term, and back
           p = s.M + 0.16 * Math.sin(Math.PI * u) * (1 - u * 0.3);
         } else { finish(s); continue; }
         running++;
-        s.track.style.transform = `translateY(${-p * h}px)`;
-        s.win.classList.toggle("fast", t < s.T - D);
+        for (const tr of s.tracks) tr.style.transform = `translateY(${-p * s.h}px)`;
+        const fast = t < s.T - D;
+        for (const w of s.wins) w.classList.toggle("fast", fast);
       }
       if (running) raf = requestAnimationFrame(tick);
-      else resolve();
+      else { window.removeEventListener("resize", skipNow); resolve(); }
     };
     raf = requestAnimationFrame(tick);
     skipNow = () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("resize", skipNow);
       for (const s of states) finish(s);
       resolve();
     };
+    // the windows are placed over the laid-out text: a new layout ends the spin
+    window.addEventListener("resize", skipNow);
   });
   return { done, skip: () => skipNow?.() };
 }
 
-// The last reel stops at about 4 s; the first at 1.6 s.
-export function defaultStops(n, last = 4000, first = 1600) {
-  if (n <= 1) return [last];
-  const step = Math.min(600, (last - first) / (n - 1));
-  return Array.from({ length: n }, (_, k) => last - (n - 1 - k) * step);
+// Times at which the reels are still (bounce included): the first at 1 s,
+// then one every 0.4 s in reading order; with many reels the step shrinks
+// so that the last is still by 3 s.
+export function defaultStops(n, first = 1000, step = 400, last = 3000) {
+  if (n <= 1) return [first];
+  const d = Math.min(step, (last - first) / (n - 1));
+  return Array.from({ length: n }, (_, k) => Math.round(first + k * d));
 }
 
 // A short spin of one reel, after a strip is turned by hand.
 export function nudge(root, S, slot) {
   const el = root.querySelector(`.strip[data-slot="${slot}"] .strip-text`);
   if (!el) return null;
-  return spin({ querySelectorAll: () => [el] }, S, { stops: [650] });
+  return spin({ querySelectorAll: () => [el] }, S, { stops: [700] });
 }

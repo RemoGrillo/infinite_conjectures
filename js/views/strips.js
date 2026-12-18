@@ -12,20 +12,31 @@ const TYPE_NAMES = {
 };
 export const typeName = (t) => TYPE_NAMES[t] || t;
 
+// Each movable part gets a quiet tint of its own (v0 to v5, by slot), so that
+// what varies can be told at a glance. The buttons are tied to the first and
+// last words (they are inline text with role="button", not <button>
+// elements, so that a line cannot break next to them); the term itself wraps
+// like ordinary text.
 export function stripsHTML(segments) {
   return segments.map((s) => {
     const inner = s.italic ? `<i>${esc(s.text)}</i>` : esc(s.text);
     if (s.slot === undefined) return inner;
     const name = typeName(s.type);
-    return `<span class="strip" data-slot="${s.slot}">` +
-      `<button class="flip" data-d="-1" aria-label="Previous ${name}" title="Previous ${name}">‹</button>` +
+    return `<span class="strip v${s.slot % 6}" data-slot="${s.slot}">` +
+      `<span class="flip" role="button" tabindex="0" data-d="-1" aria-label="Previous ${name}" title="Previous ${name}">‹</span>\u2060` +
       `<span class="strip-text" data-type="${s.type}">${inner}</span>` +
-      `<button class="flip" data-d="1" aria-label="Next ${name}" title="Next ${name}">›</button></span>`;
+      `\u2060<span class="flip" role="button" tabindex="0" data-d="1" aria-label="Next ${name}" title="Next ${name}">›</span></span>`;
   }).join("");
 }
 
 // onFlip(newAddress, slot, direction) is called after each flip.
 export function wireStrips(root, getAddress, S, onFlip) {
+  root.addEventListener("keydown", (e) => {
+    const b = e.target.closest?.(".flip");
+    if (!b || !root.contains(b) || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    b.click();
+  });
   root.addEventListener("click", (e) => {
     const b = e.target.closest(".flip");
     if (!b || !root.contains(b)) return;

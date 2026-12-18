@@ -40,6 +40,9 @@
   --accent: #d97757;
   --accent-2: #ba5b3c;
   --accent-wash: rgba(217, 119, 87, 0.14);
+  /* quiet tints for the movable parts of a title, and for addresses */
+  --v0: #7a4a35; --v1: #4d5f35; --v2: #3c5470; --v3: #6a4561; --v4: #765b20; --v5: #2f625d;
+  --v-addr: #574c78;
 
   --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -65,6 +68,8 @@
     --strip: #0f0f0e;
     --accent-2: #e5927a;
     --accent-wash: rgba(217, 119, 87, 0.18);
+    --v0: #dba893; --v1: #b5c493; --v2: #a5bdd8; --v3: #d0aac6; --v4: #d8bf88; --v5: #96c9c1;
+    --v-addr: #bcb0dc;
   }
 }
 
@@ -188,26 +193,30 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------ strips and reels */
 
-.strip { white-space: nowrap; }
+.strip.v0 { --v: var(--v0); } .strip.v1 { --v: var(--v1); } .strip.v2 { --v: var(--v2); }
+.strip.v3 { --v: var(--v3); } .strip.v4 { --v: var(--v4); } .strip.v5 { --v: var(--v5); }
 .strip-text {
-  display: inline-block; max-width: 100%; white-space: normal; position: relative; text-indent: 0;
+  color: var(--v, var(--fg));
   text-decoration: underline dotted var(--muted); text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
 .flip {
   font: 400 0.42em/1 var(--mono); color: var(--fg-3); background: none; border: 0; padding: 0 0.15em;
-  cursor: pointer; vertical-align: 0.35em; opacity: 0.5;
+  cursor: pointer; user-select: none; -webkit-user-select: none; vertical-align: 0.35em; opacity: 0.5;
 }
 .flip:hover, .flip:focus-visible { opacity: 1; color: var(--fg); }
 .strip-text.spinning, .strip-text.spinning i { color: transparent; text-decoration-color: transparent; }
+/* one window per line of a spinning term: one line high, faded top and bottom */
 .reel {
-  position: absolute; inset: 0; overflow: hidden; color: var(--fg); pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  position: absolute; height: var(--h); overflow: hidden; pointer-events: none; z-index: 1;
+  -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
+  mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }
-.strip-text.spinning .reel, .strip-text.spinning .reel i { color: var(--fg); }
+.reel.v0, .reel.v0 i { color: var(--v0); } .reel.v1, .reel.v1 i { color: var(--v1); } .reel.v2, .reel.v2 i { color: var(--v2); }
+.reel.v3, .reel.v3 i { color: var(--v3); } .reel.v4, .reel.v4 i { color: var(--v4); } .reel.v5, .reel.v5 i { color: var(--v5); }
 .reel-track { display: block; will-change: transform; }
-.reel-item { display: block; height: var(--h); line-height: var(--h); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel-item { display: block; height: var(--h); line-height: var(--h); text-align: center; white-space: nowrap; overflow: hidden; }
 .reel.fast .reel-track { filter: blur(0.5px); }
+.var-addr { color: var(--v-addr); }
 .strip-text.landed { animation: landed 0.45s ease-out; }
 @keyframes landed { from { background: var(--bg-3); } to { background: transparent; } }
 
@@ -215,9 +224,10 @@ button { font: inherit; color: inherit; }
 
 .home { display: grid; grid-template-columns: 57.5% 42.5%; min-height: calc(100vh - var(--bar)); }
 .home-left { border-right: 1px solid var(--rule); padding: 64px 32px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-.home-conj { font: 300 33px/44px var(--serif); text-align: center; max-width: 640px; margin: 8px auto 0; min-height: 132px; }
+.home-conj { font: 300 33px/44px var(--serif); text-align: center; text-wrap: balance; position: relative; max-width: 640px; margin: 8px auto 0; min-height: 132px; }
 .home-meta { font: 400 12px/19px var(--serif); text-transform: uppercase; letter-spacing: 2px; text-align: center; color: var(--fg-2); margin: 28px 0; }
 .home-meta .mono { letter-spacing: 0.5px; }
+.home-dare { font: italic 400 16px/24px var(--serif); text-align: center; color: var(--fg-3); margin: -16px 0 28px; max-width: 560px; }
 .home-right { padding: 32px 32px 64px; display: flex; flex-direction: column; }
 .home-right .kaleido { width: 100%; aspect-ratio: 547 / 558; max-height: calc(100vh - var(--bar) - 280px); min-height: 280px; }
 .cover-caption { text-align: center; margin-top: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -322,7 +332,7 @@ button { font: inherit; color: inherit; }
 .rail-right .rail-group { padding: 0; }
 .rail-head { font: 400 14px/21px var(--serif); text-transform: uppercase; letter-spacing: 2.8px; padding-bottom: 6px; border-bottom: 1px solid var(--fg); margin: 0 0 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font: 400 12px/19px var(--mono); background: var(--bg-3); padding: 2px 8px; border-radius: 2px; text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { font: 400 12px/19px var(--mono); background: var(--bg-3); padding: 2px 8px; border-radius: 2px; text-decoration: none; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
 .chip:hover { background: var(--rule-btn); }
 .rail-btn {
   display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 36px; padding: 4px 12px; gap: 8px;
@@ -345,7 +355,7 @@ button { font: inherit; color: inherit; }
 
 .conj-main { padding: 28px 48px 64px; min-width: 0; }
 .conj-top { display: flex; justify-content: flex-end; min-height: 19px; }
-.conj-title { font: 300 40px/50px var(--serif); text-align: center; max-width: 780px; margin: 28px auto 0; }
+.conj-title { font: 300 40px/50px var(--serif); text-align: center; text-wrap: balance; position: relative; max-width: 780px; margin: 28px auto 0; }
 .conj-addr { font: 400 12px/19px var(--mono); text-align: center; color: var(--fg-3); margin: 0; }
 .column { max-width: 680px; margin: 0 auto; }
 .sig { border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); padding: 14px 0 24px; margin: 48px auto 40px; }

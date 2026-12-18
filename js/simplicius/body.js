@@ -114,8 +114,10 @@ export function writeBody(ctx, rng) {
   const AH = thing(A);
   const BH = termHTML(B.type, B.label);
   // the two title terms the summary mentions, whatever their types
+  // (two distinct terms, or only one when the title has no second)
   const pair = named.filter((s) => s !== orgSlot);
-  const T1 = pair[0] || A, T2 = pair[1] || B;
+  const T1 = pair[0] || A;
+  const T2 = [...pair.slice(1), B, A].find((x) => x && x.label !== T1.label) || null;
   const unit = org.type === "microbe" ? "strains" : "populations";
 
   const org2 = take("eukaryote"), org3 = take("microbe"), org4 = take("microbe"), org5 = take("eukaryote");
@@ -138,7 +140,8 @@ export function writeBody(ctx, rng) {
   // ---------------------------------------------------------------- references
   const nref = rng.range(6, 9);
   const refTitles = [
-    () => `${cap(termHTML(T1.type, T1.label))} and ${termHTML(T2.type, T2.label)} in ${O2}`,
+    () => T2 ? `${cap(termHTML(T1.type, T1.label))} and ${termHTML(T2.type, T2.label)} in ${O2}`
+      : `${cap(termHTML(T1.type, T1.label))} in ${O2}, and nowhere else`,
     () => `A survey of ${h(P1)} across ${rng.range(12, 4096)} hexagons`,
     () => `On the ${h(Feat)} of ${O3}`,
     () => `Evidence against ${AH}: a reply`,
@@ -224,7 +227,9 @@ export function writeBody(ctx, rng) {
 
   // ---------------------------------------------------------------- summary
   const summary = [
-    `Simplicius found this conjecture on shelf ${shelf} of gallery ${gallery}, where ${termHTML(T1.type, T1.label)} and ${termHTML(T2.type, T2.label)} happen to be filed side by side.${cite(R())}`,
+    T2
+      ? `Simplicius found this conjecture on shelf ${shelf} of gallery ${gallery}, where ${termHTML(T1.type, T1.label)} and ${termHTML(T2.type, T2.label)} happen to be filed side by side.${cite(R())}`
+      : `Simplicius found this conjecture on shelf ${shelf} of gallery ${gallery}, filed under ${termHTML(T1.type, T1.label)} for no better reason than its spelling.${cite(R())}`,
     rng.pick([
       `Earlier apocryphal surveys of ${O2} reported ${T[0]} signals compatible with ${h(P1)}${cite(R())}, and a reanalysis of ${O3} found an excess of ${h(Feat)} annotations near genes for ${h(P2)}${cite(R())}.`,
       `${cap(T[1])} of ${O2} is said to have shown traces of ${h(M1)} in the ${h(Comp)}${cite(R())}, although the same study also reported traces of everything else.`,

@@ -22,6 +22,7 @@ export async function render(app, { token }) {
       <hr class="short-rule">
       <p class="home-conj" id="conj"></p>
       <p class="home-meta" id="meta"></p>
+      <p class="home-dare">No grants are offered. Test this conjecture yourself, with your own country's money.</p>
       <p class="visually-hidden" aria-live="polite" id="said"></p>
       <div class="btn-row">
         <button class="btn primary" id="another" type="button">Another</button>
@@ -47,28 +48,35 @@ export async function render(app, { token }) {
   const [kal] = mountKaleidoscopes(app.main);
 
   const showMeta = () => {
-    meta.innerHTML = `Conjecture <span class="mono">${sum.address}</span> · one of ${fmtBig(S.N)}`;
+    meta.innerHTML = `Conjecture <span class="mono var-addr">${sum.address}</span> · one of ${fmtBig(S.N)}`;
     read.href = `/c/${sum.address}`;
     app.main.querySelector("#sec-title").textContent = sum.section.title;
     app.main.querySelector("#sec-line").textContent = `Chapter ${roman(sum.section.id)} of the catalog`;
     said.textContent = sum.title;
   };
   const pendingMeta = () => {
-    meta.innerHTML = `Conjecture <span class="mono">1.····-····-····-·</span> · one of ${fmtBig(S.N)}`;
+    meta.innerHTML = `Conjecture <span class="mono var-addr">1.····-····-····-·</span> · one of ${fmtBig(S.N)}`;
+  };
+
+  // the next conjecture is drawn in advance, so that Another answers at once
+  let ahead = null;
+  const prefetch = () => {
+    const a = S.randomAddress();
+    ahead = S.summaryAt(a).then((s) => s, () => null);
   };
 
   let running = null;
-  const play = async () => {
+  const play = async (start) => {
     conj.innerHTML = stripsHTML(sum.segments);
     await document.fonts?.ready;
     if (!app.current(token)) return;
     pendingMeta();
     kal?.boost(true);
-    running = spin(conj, S);
+    running = spin(conj, S, { start });
     await running.done;
     running = null;
     kal?.boost(false);
-    if (app.current(token)) showMeta();
+    if (app.current(token)) { showMeta(); prefetch(); }
   };
 
   // a click or a key stops the reels at once
@@ -90,12 +98,14 @@ export async function render(app, { token }) {
   });
 
   app.main.querySelector("#another").addEventListener("click", async () => {
-    const next = S.randomAddress();
-    const s = await S.summaryAt(next);
+    const start = performance.now();
+    let s = ahead && await ahead;
+    ahead = null;
+    if (!s) s = await S.summaryAt(S.randomAddress());
     if (!app.current(token)) return;
-    address = next; sum = s;
+    sum = s; address = s.address;
     kal?.setSeed(address);
-    play();
+    play(start);
   });
 
   // Queneau strips: turning one spins only that reel, briefly
@@ -112,5 +122,5 @@ export async function render(app, { token }) {
     showMeta();
   });
 
-  play();
+  play(performance.now());
 }

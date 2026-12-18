@@ -214,9 +214,11 @@ Everything is derived from the address.
 
 ### 5.7 The slot machine
 
+- The movable parts of a title, and addresses, carry quiet tints of their own (six muted tones by slot, readable in both themes), so that what varies can be told at a glance.
 - The movable parts of a title are reels. They spin on the home page at load and on every *Another*, and on a conjecture page reached through *Random*. A direct link shows the conjecture already still.
 - Inside a small window, other terms of the same type run past, taken from lexicon blocks already loaded. Fixed parts of the sentence do not move.
-- Reels stop one after the other, left to right; the last stops at about 4 s (with five reels: 1.6 s, then one every 0.6 s). Each decelerates and settles with a small bounce.
+- Reels stop one after the other, in reading order: the first is still 1 s after the click, then one every 0.4 s (with five reels everything is still by 2.6 s; with many the step shrinks so that the last is still by 3 s). Each decelerates and settles with a small bounce; times are counted from the click (revised 18 December 2026).
+- Each reel window is one line high, with a fade at the top and the bottom; a term that wraps gets one window per line. Once still, terms wrap like ordinary text and the lines of the title are balanced.
 - No reflow: the final text is laid out from the start (transparent while the reels run).
 - The result is the address's: the animation is staging. The address shown updates when the last reel stops.
 - A click or a key stops everything at once. With `prefers-reduced-motion` there is no animation; screen readers are given only the final sentence.
@@ -226,21 +228,23 @@ Everything is derived from the address.
 
 Revised on 18 December 2026.
 
-- **Home.** Left: *INFINITE / CONJECTURES* and a rule, then one conjecture drawn at random on every visit, large (light serif, about 33 px, centred, not capitalised), with its reels; one line in the style of an eyebrow (*Conjecture 1.… · one of N*); buttons *Another* (primary), *Read it*, *Learn more*. Right: the kaleidoscope of the conjecture shown, captioned *Catalog ∞ ┊ Life sciences*, its chapter, an italic line, *Open catalog →*. Nothing else above the footer. On narrow screens the conjecture comes first, then the kaleidoscope.
+- **Home.** Left: *INFINITE / CONJECTURES* and a rule, then one conjecture drawn at random on every visit, large (light serif, about 33 px, centred, not capitalised), with its reels; one line in the style of an eyebrow (*Conjecture 1.… · one of N*); one italic line, the reverse of the original's grants: *No grants are offered. Test this conjecture yourself, with your own country's money.*; buttons *Another* (primary), *Read it*, *Learn more*. Right: the kaleidoscope of the conjecture shown, captioned *Catalog ∞ ┊ Life sciences*, its chapter, an italic line, *Open catalog →*. Nothing else above the footer. On narrow screens the conjecture comes first, then the kaleidoscope.
 - **Catalog** (`/browse`). The eight sections as chapters; an appendix to the shelves; jump to an address.
 - **Chapter** (`/browse/section/<n>`). A handful of conjectures from the section, and its frames.
 - **Shelf** (`/browse/shelf/<k>`). The 32 volumes of a shelf, in address order.
 - **Conjecture** (`/c/<address>`). All the blocks above. **Queneau strips** on the title: each slot flips forward and backward, and the address, text and figure follow.
 - **Search (reverse search).** Type an organism, a process or a molecule: the page gives the exact number of conjectures that contain it and lists the first ones by address. Pasting a title that belongs to the library returns its address.
 - **About** and **Methods.** Title and table of contents on the left, text on the right. See section 7.
-- **Top bar:** *INFINITE CONJECTURES*, then *CATALOG ∞* and the path; on the right *SEARCH ALL CONJECTURES* and a small *RANDOM* button.
+- **Top bar:** *INFINITE CONJECTURES*, then *CATALOG ∞* and the path; on the right *SEARCH ALL CONJECTURES*, *ABOUT* and a small *RANDOM* button.
 - **Footer on every page:** the dark strip reads *© 2026 Simplicius · A parody. Not affiliated with or endorsed by Anthropic.*
 - **Limits that matter more now that the site resembles the original:** no *Log in* button and no form that collects credentials or data; no Anthropic marks (no logo, no "© Anthropic", no "Claude" in the site's name).
 - The issue of the day (270 conjectures chosen by the date) is still computed by `Simplicius.issue` and tested, but no page shows it any more.
 
 ## 7. The About page
 
-Outline:
+Revised 18 December 2026: the page reads in a minute, about 250–300 words. It keeps what the site is (two or three sentences), the brute-force bet (two sentences), the ancestors as a dry list (one line each: Queneau, Borges, libraryofbabel.info, SCIgen and the other parodists, DEC), Simplicius in one line, and the caveats in two lines. The longer history below (ancestors, combining as a method, the name) lives on the Methods page.
+
+Original outline:
 
 1. **What it is and why.** Claude Conjectures keeps the evidence and selects. Simplicius drops the evidence and keeps the quantity. What remains shows where the value of a conjecture lies: not in being statable.
 2. **The brute-force bet and its flaw.** The library contains everything, so nothing in it can be found (Borges).

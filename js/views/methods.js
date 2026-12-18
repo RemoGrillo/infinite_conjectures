@@ -85,6 +85,51 @@ export async function render(app, { token }) {
       with <i>m</i> slots of that type and lexicon size <i>n</i>, it holds <i>S</i>·(1 − ((<i>n</i>−1)/<i>n</i>)<sup><i>m</i></sup>)
       of them. A pasted title is matched against every frame, trying every way of splitting it into terms of the lexicon.</p>
 
+    <h2>Ancestors</h2>
+    <p>Machines for producing statements are old. Ramon Llull's Art, refined over decades into the <em>Ars generalis ultima</em>
+      (1305–1308) and the <em>Ars brevis</em> (1308), combined principles with rotating concentric circles. Leibniz took up the idea in his
+      <em>Dissertatio de arte combinatoria</em> (1666). Swift mocked it in <em>Gulliver's Travels</em> (1726): at the Academy of Lagado a
+      frame of wooden blocks, carrying every word of the language, is turned by forty handles, so that books may be written
+      “without the least assistance from genius or study.”</p>
+    <p>Kurd Lasswitz's story “Die Universalbibliothek” (1904) computed the size of a library holding every possible book. In 1913
+      Émile Borel imagined a million monkeys typing ten hours a day. Jorge Luis Borges gave the idea its most famous form in
+      “La biblioteca de Babel” (1941): hexagonal galleries, five shelves to a wall, thirty-two books to a shelf, 410 pages to a book.
+      The shelves of this site borrow his thirty-two volumes.</p>
+    <p>Raymond Queneau's <em>Cent mille milliards de poèmes</em> (Gallimard, 1961) printed ten sonnets on strips that can be turned line by
+      line, for 10<sup>14</sup> poems; the strips on every title here are his. The same year Nanni Balestrini composed <em>Tape Mark I</em>
+      on an IBM 7070, recombining lines from three source texts. In 1967 Italo Calvino lectured on literature as a combinatorial process
+      in “Cibernetica e fantasmi”. Noam Chomsky's “colorless green ideas sleep furiously” (<em>Syntactic Structures</em>, 1957)
+      had already shown that a sentence can be grammatical and meaningless at once.</p>
+    <p>Then came the parodists: Racter, credited with <em>The Policeman's Beard Is Half Constructed</em> (1984, by William Chamberlain
+      and Thomas Etter); Andrew C. Bulhak's Postmodernism Generator (1996); SCIgen, written at MIT by Jeremy Stribling, Max Krohn and
+      Dan Aguayo, whose random paper was accepted as a non-reviewed paper at a 2005 conference; David Simmons-Duffin's snarXiv (2010),
+      which generates titles and abstracts in theoretical physics; and Jonathan Basile's
+      <a href="https://libraryofbabel.info" rel="noopener">libraryofbabel.info</a> (2015), which built Borges's library as a website
+      with an address for every page, and whose Image Archives suggested the generated images on these pages.</p>
+
+    <h2>Combining as a method</h2>
+    <p>Combining is also a method. In 1986 Don R. Swanson argued that the literature holds “undiscovered public knowledge”: two bodies
+      of work that never cite each other may together imply a hypothesis neither states, and one such hypothesis of his was later
+      supported by a trial. His approach became the field of literature-based discovery. Douglas Lenat's AM (1976) and Eurisko generated
+      concepts and conjectures by heuristic search; Siemion Fajtlowicz's Graffiti, written in the mid-1980s, produced conjectures in graph
+      theory that mathematicians then proved or refuted; Ross King's Robot Scientist (2004) and its successor Adam (2009) generated
+      hypotheses in yeast genetics and tested them; the Ramanujan Machine (2021) generates conjectures about fundamental constants.
+      Behind all of them stands Karl Popper's <em>Conjectures and Refutations</em> (1963): knowledge grows by bold guesses and
+      severe tests, and a guess is worth what its test is worth.</p>
+    <p>A conjecture also raises a logical question: what may one do with a statement that is put forward without being asserted?
+      Fabio Vitali and Valentina Pasqual address it in <a href="https://arxiv.org/abs/2606.15246" rel="noopener"><em>Provenance-Enhanced
+      Statements in Knowledge Graphs</em></a> (arXiv:2606.15246, 2026). Their framework, DEC (Doxastic, Epistemic, Conjectural),
+      groups statements that share a provenance into “cognitive worlds”, drawn from doxastic, epistemic and conjectural modal logics
+      and kept distinct from a factual core called reality, so that one can reason over attributed claims without treating disagreement
+      as inconsistency. Simplicius produces conjectures by the quintillion; DEC is about what one may logically do with a conjecture
+      once it has been stated. A <a href="https://w3id.org/conjectures/dec" rel="noopener">live demonstrator</a> is online.</p>
+
+    <h2>The name</h2>
+    <p>In Galileo's <em>Dialogo sopra i due massimi sistemi del mondo</em> (1632), Simplicio defends the received, Aristotelian view of
+      the world against the new one. His name is said to recall Simplicius of Cilicia (c. 480–560), the Neoplatonist philosopher who
+      wrote the most important ancient commentaries on Aristotle, and it was suspected of hiding <em>semplice</em>, simpleton. Our
+      Simplicius is a little of both: a diligent commentator on the received vocabulary of biology, and a simple machine.</p>
+
     <h2>Sources and licences</h2>
     <table class="table"><thead><tr><th>Source</th><th>Version</th><th>Licence</th></tr></thead><tbody>
       ${Object.entries(m.sources).map(([k, v]) => `<tr><td>${SOURCE_NAMES[k][1] ? `<a href="${SOURCE_NAMES[k][1]}" rel="noopener">${esc(SOURCE_NAMES[k][0])}</a>` : esc(SOURCE_NAMES[k][0])}</td>

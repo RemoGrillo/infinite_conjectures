@@ -66,7 +66,7 @@ async function route({ keepScroll = false } = {}) {
       if (!m) continue;
       if (!load) {   // /random
         const S = await app.S();
-        return app.navigate(`/c/${S.randomAddress()}`, { replace: true, state: { spin: true } });
+        return app.navigate(`/c/${S.randomAddress()}`, { replace: true, state: { spin: true, t0: performance.now() } });
       }
       const view = await load();
       if (!app.current(token)) return;
