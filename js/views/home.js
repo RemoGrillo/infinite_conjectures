@@ -1,97 +1,116 @@
-// Home: masthead, the exact size of the library, a demonstration conjecture
-// with strips, and the issue of the day.
+// Home: the title, one conjecture drawn at random on every visit (its
+// movable parts spin like the reels of a slot machine), and its
+// kaleidoscope. Everything else lives in About and Methods.
 
-import { esc, fmtBig, card, plateCanvas, activatePlates, todayISO, longDate, loading } from "./common.js";
-import { stripsHTML, wireStrips, refocus } from "./strips.js";
-import { Simplicius } from "../simplicius/simplicius.js";
-
-const FIRST = 4;   // cards shown per section before "Show all"
+import { esc, fmtBig, roman, ARROW, mountKaleidoscopes } from "./common.js";
+import { stripsHTML, wireStrips } from "./strips.js";
+import { spin, nudge } from "./reels.js";
 
 export async function render(app, { token }) {
   const S = await app.S();
   if (!app.current(token)) return;
   app.setTitle("");
-  const date = todayISO();
-  const issueNo = Simplicius.issueNumber(date);
-  const totalTerms = Object.entries(S.lex.types).filter(([t]) => t !== "technique").reduce((a, [, v]) => a + v.count, 0);
+
+  let address = S.randomAddress();
+  let sum = await S.summaryAt(address);
+  if (!app.current(token)) return;
 
   app.main.innerHTML = `
-  <section class="intro">
-    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
-      <path d="M12 2.2 20.5 7.1v9.8L12 21.8 3.5 16.9V7.1Z"/><path d="M12 6.4 16.9 9.2v5.6L12 17.6 7.1 14.8V9.2Z" stroke-width="0.8"/>
-      <path d="M12 2.2v4.2M20.5 16.9l-3.6-2.1M3.5 16.9l3.6-2.1" stroke-width="0.8"/></svg>
-    <h1>Infinite Conjectures</h1>
-    <p>An open catalog of every candidate discovery in biology that a grammar can state.
-      The conjectures come from <em>Simplicius</em>, which is not a model but a combinatorial generator:
-      sentence frames filled, by brute force and in your browser, from ${fmtBig(totalTerms)} terms of open biological vocabularies.
-      Sooner or later one of them will be true.</p>
-    <p class="count" title="Computed, not estimated">${fmtBig(S.N)}</p>
-    <p class="count-note">conjectures in the library, exactly. Queneau stopped at 10<sup>14</sup>.</p>
-    <div class="btn-row">
-      <a class="btn primary" href="/random">Random conjecture</a>
-      <a class="btn" href="/browse">Browse</a>
-      <a class="btn" href="/about">About</a>
-    </div>
-  </section>
+  <div class="home">
+    <section class="home-left">
+      <h1 class="display">Infinite<br>Conjectures</h1>
+      <hr class="short-rule">
+      <p class="home-conj" id="conj"></p>
+      <p class="home-meta" id="meta"></p>
+      <p class="visually-hidden" aria-live="polite" id="said"></p>
+      <div class="btn-row">
+        <button class="btn primary" id="another" type="button">Another</button>
+        <a class="btn" id="read" href="/c/${address}">Read it</a>
+        <a class="btn" href="/about">Learn more</a>
+      </div>
+    </section>
+    <section class="home-right" aria-label="Kaleidoscope of this conjecture">
+      <div data-kaleido="${address}" data-k="live" id="kal"></div>
+      <div class="cover-caption">
+        <div class="eyebrow">Catalog ∞<span class="sep"></span>Life sciences</div>
+        <div class="cover-title" id="sec-title"></div>
+        <p class="italic-line" id="sec-line"></p>
+        <a class="tlink" href="/browse">Open catalog ${ARROW}</a>
+      </div>
+    </section>
+  </div>`;
 
-  <section class="column" style="margin-bottom:56px">
-    <div class="demo" id="demo">${loading()}</div>
-  </section>
+  const conj = app.main.querySelector("#conj");
+  const meta = app.main.querySelector("#meta");
+  const said = app.main.querySelector("#said");
+  const read = app.main.querySelector("#read");
+  const [kal] = mountKaleidoscopes(app.main);
 
-  <section class="issue">
-    <div class="issue-head">
-      ${plateCanvas(`issue:${date}`, 480, 360, "cover")}
-      <div class="eyebrow">Issue No. ${issueNo} · ${esc(longDate(date))}</div>
-      <h2>The issue of the day</h2>
-      <p>270 conjectures in eight sections, chosen by today's date. Tomorrow there will be 270 others; the library will not have changed.</p>
-    </div>
-    <div class="wide" id="issue">${loading()}</div>
-  </section>`;
-  activatePlates(app.main);
-
-  // demonstration conjecture, the same for everyone today
-  const demo = app.main.querySelector("#demo");
-  let demoAddress = S.randomAddress(`demo:${date}`);
-  const drawDemo = async (focus) => {
-    const sum = await S.summaryAt(demoAddress);
-    if (!app.current(token)) return;
-    demo.innerHTML = `
-      <div class="eyebrow"><span class="status">Conjecture</span> · ${esc(sum.section.title)}</div>
-      <div class="demo-title">${stripsHTML(sum.segments)}</div>
-      <p class="demo-help">Each underlined part is a strip: turn it with ‹ and › and the conjecture, and its address, change with it.
-        Address <a class="mono" href="/c/${sum.address}">${sum.address}</a>.</p>`;
-    if (focus) refocus(demo, ...focus);
+  const showMeta = () => {
+    meta.innerHTML = `Conjecture <span class="mono">${sum.address}</span> · one of ${fmtBig(S.N)}`;
+    read.href = `/c/${sum.address}`;
+    app.main.querySelector("#sec-title").textContent = sum.section.title;
+    app.main.querySelector("#sec-line").textContent = `Chapter ${roman(sum.section.id)} of the catalog`;
+    said.textContent = sum.title;
   };
-  wireStrips(demo, () => demoAddress, S, (next, slot, d) => { demoAddress = next; drawDemo([slot, d]); });
-  await drawDemo();
+  const pendingMeta = () => {
+    meta.innerHTML = `Conjecture <span class="mono">1.····-····-····-·</span> · one of ${fmtBig(S.N)}`;
+  };
 
-  // the issue
-  const issue = S.issue(date);
-  const box = app.main.querySelector("#issue");
-  const parts = [];
-  for (const { section, entries } of issue) {
-    const sums = await Promise.all(entries.slice(0, FIRST).map((e) => S.summary(e.frame, e.fillers)));
+  let running = null;
+  const play = async () => {
+    conj.innerHTML = stripsHTML(sum.segments);
+    await document.fonts?.ready;
     if (!app.current(token)) return;
-    parts.push(`<div class="section-block" data-section="${section.id}">
-      <h3>${section.id}. ${esc(section.title)}</h3>
-      <p class="blurb">${esc(section.blurb)}</p>
-      <div class="cards">${sums.map(card).join("")}</div>
-      <button class="btn more" data-more="${section.id}">Show all ${entries.length} in this section</button>
-    </div>`);
-  }
-  box.innerHTML = parts.join("");
-  activatePlates(box);
-  box.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-more]");
-    if (!b) return;
-    b.disabled = true;
-    b.textContent = "Opening…";
-    const { entries } = issue[Number(b.dataset.more) - 1];
-    const sums = await Promise.all(entries.slice(FIRST).map((x) => S.summary(x.frame, x.fillers)));
-    const cards = b.parentElement.querySelector(".cards");
-    cards.insertAdjacentHTML("beforeend", sums.map(card).join(""));
-    activatePlates(cards);
-    b.remove();
-  });
-}
+    pendingMeta();
+    kal?.boost(true);
+    running = spin(conj, S);
+    await running.done;
+    running = null;
+    kal?.boost(false);
+    if (app.current(token)) showMeta();
+  };
 
+  // a click or a key stops the reels at once
+  const skip = (e) => {
+    if (!running || !app.current(token)) return;
+    if (e.type === "keydown" && ["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
+    running.skip();
+  };
+  document.addEventListener("pointerdown", skip, true);
+  document.addEventListener("keydown", skip, true);
+  const unhook = () => {
+    document.removeEventListener("pointerdown", skip, true);
+    document.removeEventListener("keydown", skip, true);
+    window.removeEventListener("popstate", unhook);
+  };
+  window.addEventListener("popstate", unhook);
+  document.addEventListener("click", function once(e) {
+    if (e.target.closest("a")) { unhook(); document.removeEventListener("click", once); }
+  });
+
+  app.main.querySelector("#another").addEventListener("click", async () => {
+    const next = S.randomAddress();
+    const s = await S.summaryAt(next);
+    if (!app.current(token)) return;
+    address = next; sum = s;
+    kal?.setSeed(address);
+    play();
+  });
+
+  // Queneau strips: turning one spins only that reel, briefly
+  wireStrips(conj, () => sum.address, S, async (next, slot, d) => {
+    if (running) return;
+    const s = await S.summaryAt(next);
+    if (!app.current(token)) return;
+    sum = s; address = next;
+    conj.innerHTML = stripsHTML(sum.segments);
+    conj.querySelector(`.strip[data-slot="${slot}"] .flip[data-d="${d}"]`)?.focus({ preventScroll: true });
+    kal?.setSeed(address);
+    const r = nudge(conj, S, slot);
+    await r?.done;
+    showMeta();
+  });
+
+  play();
+}

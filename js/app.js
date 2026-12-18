@@ -8,6 +8,7 @@
 
 import { Simplicius } from "./simplicius/simplicius.js";
 import { browserFetcher } from "./simplicius/lexicon.js";
+import { destroyAll } from "./kaleido.js";
 
 const main = document.getElementById("main");
 
@@ -23,10 +24,18 @@ const app = {
     return this.simplicius;
   },
 
-  navigate(url, { replace = false, keepScroll = false } = {}) {
-    if (replace) history.replaceState(null, "", url);
-    else history.pushState(null, "", url);
+  navigate(url, { replace = false, keepScroll = false, state = null } = {}) {
+    if (replace) history.replaceState(state, "", url);
+    else history.pushState(state, "", url);
     return route({ keepScroll });
+  },
+
+  // The path in the top bar: [{ href, label }], after "Catalog ∞".
+  crumbs(items = []) {
+    const nav = document.getElementById("crumbs");
+    const tri = `<span class="tri" aria-hidden="true">▶</span>`;
+    nav.innerHTML = [`<a href="/browse">Catalog ∞</a>`,
+      ...items.map((c) => (c.href ? `<a href="${c.href}">${c.label}</a>` : `<span>${c.label}</span>`))].join(tri);
   },
 
   setTitle(title) {
@@ -51,30 +60,32 @@ async function route({ keepScroll = false } = {}) {
   const token = ++app.token;
   const path = decodeURIComponent(location.pathname);
   const params = new URLSearchParams(location.search);
-  for (const a of document.querySelectorAll(".nav a")) {
-    a.toggleAttribute("aria-current", path.startsWith(a.getAttribute("href")));
-    if (a.hasAttribute("aria-current")) a.setAttribute("aria-current", "page");
-  }
   try {
     for (const [re, load] of ROUTES) {
       const m = path.match(re);
       if (!m) continue;
       if (!load) {   // /random
         const S = await app.S();
-        return app.navigate(`/c/${S.randomAddress()}`, { replace: true });
+        return app.navigate(`/c/${S.randomAddress()}`, { replace: true, state: { spin: true } });
       }
       const view = await load();
+      if (!app.current(token)) return;
+      destroyAll();
+      app.crumbs();
       await view.render(app, { match: m, params, token });
       if (!keepScroll && app.current(token)) window.scrollTo(0, 0);
       return;
     }
     const view = await import("./views/notfound.js");
+    destroyAll();
+    app.crumbs();
     await view.render(app, { token });
   } catch (err) {
     console.error(err);
     if (!app.current(token)) return;
-    main.innerHTML = `<div class="column page-head"><h1>Something went wrong</h1>
-      <p>The library could not be opened (${String(err.message || err).replace(/</g, "&lt;")}). Try reloading the page.</p></div>`;
+    main.innerHTML = `<div class="twocol"><div class="twocol-left"><div class="sticky"><div class="eyebrow">Error</div>
+      <h1 class="chapter-title">Something went wrong</h1><hr class="short-rule">
+      <p>The library could not be opened (${String(err.message || err).replace(/</g, "&lt;")}). Try reloading the page.</p></div></div></div>`;
   }
 }
 
@@ -87,19 +98,12 @@ document.addEventListener("click", (e) => {
   if (url.origin !== location.origin) return;
   if (/^\/(lexicon|assets|content)\//.test(url.pathname)) return;
   e.preventDefault();
+  if (url.pathname === "/random") { app.navigate("/random"); return; }
   if (url.pathname === location.pathname && url.search === location.search && url.hash) {
     document.getElementById(url.hash.slice(1))?.scrollIntoView();
     return;
   }
   app.navigate(url.pathname + url.search + url.hash);
-});
-
-// The search box in the top bar.
-document.querySelector(".nav-search")?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const q = e.target.q.value.trim();
-  app.navigate(`/search${q ? `?q=${encodeURIComponent(q)}` : ""}`);
-  e.target.q.value = "";
 });
 
 window.addEventListener("popstate", () => route());

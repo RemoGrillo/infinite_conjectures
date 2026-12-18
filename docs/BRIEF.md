@@ -43,19 +43,26 @@ Reference values read from the original's stylesheet:
 | Accent ("clay") | `#d97757`, emphasized `#ba5b3c` |
 
 - A dark theme mirrors the neutral scale. Support `prefers-color-scheme`.
-- Three type roles: a serif for prose and headings, a sans for interface text, a mono for metadata.
-- Body size about 15 px for prose and 14 px for interface text; line height 1.5; heading line heights around 1.2–1.25.
-- Weights used: 400, 500, 580, 600.
+- **Revised on 18 December 2026 (owner's request 2), after measuring the original at 1440×900:**
+  - The whole interface is set in monospaced capitals, 12/19 px, weight 400: bar, buttons, text links, footer items, labels. A sans appears only in the dark strip at the bottom.
+  - Text is set in a serif, 18/27 px, weight 400.
+  - Structural headings are serif capitals, light and widely letter-spaced, centred, followed by a short 200 px rule. Scale: site title 40/48 px weight 300 spacing 8 px; chapter title 28/34 px spacing 5.6 px; cover title 20/26 px spacing 4 px; eyebrows 14/21 px spacing 2.8 px; conjecture title about 40/48 px weight 300, not capitalised; section headings in a conjecture about 26 px; list titles 16/22 px weight 500; descriptions and captions 14/21 px.
+  - 2 px corners everywhere. No pills, no rounded cards, no shadows.
+  - No accent colour in the interface: ink on paper, with paper tints (`#f5f4ed`, `#f0eee6`) for hover and active states. The clay accent appears only inside figures.
+  - Solid 1 px rules (`#d1cfc5`) for structure; dashed 1 px rules between items inside the content.
+  - Fonts chosen after comparing candidates: **Newsreader** (serif) and **DM Mono** (mono), both OFL.
 
 ### 3.2 Layout
 
-- Reading column 680–720 px, centred.
-- Thin top bar: site name on the left, a few links and search on the right, a 1 px bottom rule.
-- Home: a centred intro (heading, one paragraph, buttons, max width about 560 px), then "issue" blocks separated by 1 px rules, each centred with cover art.
-- Chapter heads: centred, uppercase, letter-spaced.
-- Cards: a two-column grid, thumbnail in the first third and text in the rest, with a dashed bottom border; a small uppercase status label.
-- Conjecture page: status eyebrow, title, figure, then blocks; references and data sit in collapsible disclosures.
-- Footer: a top rule, columns of links, small tertiary-coloured legal text.
+Revised on 18 December 2026. Pages use the full width and are divided into columns by vertical rules, not set in one central column.
+
+- **Top bar:** 60 px, full width, 32 px side margins, bottom rule. On the left the site name and, after a dashed divider, the path (catalog ▸ chapter ▸ conjecture). On the right a search link with a small lens and a small button. No logo.
+- **Buttons:** mono capitals, 36 px high, padding 4 px 16 px, 2 px corners. Primary is ink on paper reversed; secondary is the tint `#f5f4ed` with a 1 px `#dedcd1` border. Small buttons are 32 px high. Text links are underlined mono capitals with an arrow.
+- **Home:** fills the screen, split by a vertical rule. Left 57.5 %: content centred vertically (title on two lines, rule, text, buttons). Right 42.5 %: a nearly square kaleidoscope with a pause button, then a centred caption (eyebrow with a dashed divider, spaced title, an italic line, *Open catalog →*).
+- **Catalog:** left column 612 px on a slightly darker tint (large kaleidoscope, eyebrow, very large spaced title, subtitle); right column, rows of about 102 px separated by dashed rules, each with *Chapter I* and a serif title, centred, with an arrow on the right.
+- **Chapter:** a row under the bar with *Next chapter →*. Left 564 px: eyebrow, a 264 px circular kaleidoscope with its pause button beside it, spaced title, rule. Right: list entries in a grid (large light roman numeral in a 128 px column, then title and description), dashed rule under each.
+- **Conjecture:** three columns. Left rail 248 px: numbered index of the page (the active entry on the tint `#f0eee6`), then *Topics* with chips. Centre: *Next conjecture →*, large centred title with rule, *Significance if true* between two dashed rules with a × to close it, summary with indented first line and superscript citations, figure in a light frame with an italic caption led by a bold *Fig. 1*, *Supporting evidence* as an accordion with *Open all*, *Potential follow-ups* in a tinted box with an italic lead, *Data* and *References* as folding boxes. Right rail 248 px: *Take part*, *Cite*, *Share*, *Versions*. Below: a row of related conjectures.
+- **Footer:** a rule, the site name on the left and three columns of links (serif spaced eyebrow with rule, mono capital items), then a dark strip 50 px high (`#141413`) with light sans text.
 
 ### 3.3 Shape of the data
 
@@ -97,7 +104,7 @@ Figures are SVG diagrams on an 800×640 canvas in a sans face: rectangles, circl
 
 ### 3.5 What must not be copied
 
-- The original's fonts are proprietary. Use open fonts under the SIL Open Font License, self-hosted: **Source Serif 4** (serif), **Inter** (sans), **JetBrains Mono** (mono).
+- The original's fonts are proprietary. Use open fonts under the SIL Open Font License, self-hosted: **Newsreader** (serif) and **DM Mono** (mono); the system sans for the dark strip in the footer. (Until 18 December 2026: Source Serif 4, Inter, JetBrains Mono.)
 - Do not copy the original's images, stylesheet, scripts, logo or text.
 - Simplicius has its own mark: a hexagon, after the galleries of the Library of Babel.
 - Every page says it is a parody and is not affiliated with Anthropic.
@@ -109,7 +116,7 @@ A **static site with no build step and no backend**: HTML, CSS and native ES mod
 ```
 index.html                    single shell (History API router)
 assets/css/site.css           colour and type tokens, layout
-assets/fonts/*.woff2          Source Serif 4, Inter, JetBrains Mono
+assets/fonts/*.woff2          Newsreader, DM Mono
 js/app.js                     router and views
 js/simplicius/address.js      address ⇄ (frame, fillers): mixed radix + invertible permutation
 js/simplicius/prng.js         deterministic generator seeded by the address
@@ -118,7 +125,9 @@ js/simplicius/frames.js       conjecture frames, sections, slot types
 js/simplicius/grammar.js      a/an, italics for taxa, capitalization
 js/simplicius/body.js         significance, summary, evidence, follow-ups, apocryphal references and data
 js/simplicius/figure.js       procedural SVG figures
-js/simplicius/plate.js        "plates" after the Babel Image Archives (canvas)
+js/simplicius/plate.js        natural-history textures, the source images of the kaleidoscopes
+js/kaleido.js                 the kaleidoscope (WebGL, canvas 2D fallback)
+js/views/reels.js             the slot-machine reels
 js/views/                     home, conjecture, browse, search, about, methods
 content/about.html            text of the About page
 lexicon/ed1/                  generated, frozen lexicon (manifest + JSON blocks)
@@ -193,25 +202,41 @@ Consequences to preserve:
 Derived from the same seed, mirroring the blocks in 3.3: card, significance, summary, three evidence blocks with invented statistics, potential follow-ups, apocryphal references, apocryphal data.
 
 - Apocrypha must be unmistakable: journals and authors that do not exist, identifiers such as `BABEL-0003912` that do not imitate DOIs or real accession numbers. Never use a real author's name or a real journal's name.
-- A fixed notice at the top of every conjecture: *Procedurally generated by Simplicius. No evidence exists.*
-- At the bottom: real search links to PubMed and Europe PMC built from the conjecture's terms, and the parody grant line (*funding available: $0.00*).
+- The notice *Procedurally generated by Simplicius. No evidence exists.* sits at the **end** of every conjecture page, in small type, before the footer (revised 18 December 2026; it used to be a box at the top).
+- In the right rail: real search links to PubMed and Europe PMC built from the conjecture's terms, and the parody grant (*Apply for a grant* reveals *funding available: $0.00*; there is no form).
 
-### 5.6 Figures
+### 5.6 Figures and kaleidoscopes
 
-Everything is derived from the address. Two families:
+Everything is derived from the address.
 
 1. **SVG diagram** in the manner of the original (800×640, labels from the lexicon), chosen by frame: boxes-and-arrows mechanism, genome track with arrow-shaped genes, small phylogeny with presence/absence dots, bar chart, cell schematic. Keep the "seen / proposed" legend, with "seen" left empty: everything is dashed.
-2. **Plate**, after the Babel Image Archives: an image generated from the conjecture's number (organic noise: Voronoi cells, branching, bands, rings), captioned as a "micrograph" from the universal library of images. Also used as cover art for sections and cards.
+2. **Kaleidoscope** (revised 18 December 2026, replacing the plates): a three-mirror kaleidoscope (a tiling of equilateral triangles with 60° symmetry) laid over a source image painted from the address in the manner of a natural-history plate: warped noise, wing veins and bands, eyespots, petals, marbling, a printing grain, in high-contrast natural-history palettes. WebGL, with a canvas 2D fallback. It moves slowly, has a 32 px pause button (*Pause animation* / *Play animation*), turns when dragged or with the arrow keys, and reacts slightly to scrolling. It stops when off screen or when the tab is hidden; pixel density is capped at 2; with `prefers-reduced-motion` it shows a still frame. Shapes: nearly square on the home page and the catalog, circular (264 px) at the head of chapters, small and still in lists of related conjectures.
+
+### 5.7 The slot machine
+
+- The movable parts of a title are reels. They spin on the home page at load and on every *Another*, and on a conjecture page reached through *Random*. A direct link shows the conjecture already still.
+- Inside a small window, other terms of the same type run past, taken from lexicon blocks already loaded. Fixed parts of the sentence do not move.
+- Reels stop one after the other, left to right; the last stops at about 4 s (with five reels: 1.6 s, then one every 0.6 s). Each decelerates and settles with a small bounce.
+- No reflow: the final text is laid out from the start (transparent while the reels run).
+- The result is the address's: the animation is staging. The address shown updates when the last reel stops.
+- A click or a key stops everything at once. With `prefers-reduced-motion` there is no animation; screen readers are given only the final sentence.
+- Queneau strips remain: once the reels are still, each movable part can be turned by hand, and turning it spins only that reel, briefly. While the reels spin, the kaleidoscope turns faster.
 
 ## 6. Pages
 
-- **Home.** A masthead like the original's; the exact *N*; a demonstration conjecture with strips; the issue of the day (270 conjectures, determined by the date); buttons *Random*, *Browse*, *About*.
-- **Conjecture** (`/c/<address>`). All the blocks above. **Queneau strips** on the title: each slot flips forward and backward, and the address, text and figure follow. Previous / next. Permalink.
-- **Browse.** The library by section and by shelf (address ranges); jump to an address.
+Revised on 18 December 2026.
+
+- **Home.** Left: *INFINITE / CONJECTURES* and a rule, then one conjecture drawn at random on every visit, large (light serif, about 33 px, centred, not capitalised), with its reels; one line in the style of an eyebrow (*Conjecture 1.… · one of N*); buttons *Another* (primary), *Read it*, *Learn more*. Right: the kaleidoscope of the conjecture shown, captioned *Catalog ∞ ┊ Life sciences*, its chapter, an italic line, *Open catalog →*. Nothing else above the footer. On narrow screens the conjecture comes first, then the kaleidoscope.
+- **Catalog** (`/browse`). The eight sections as chapters; an appendix to the shelves; jump to an address.
+- **Chapter** (`/browse/section/<n>`). A handful of conjectures from the section, and its frames.
+- **Shelf** (`/browse/shelf/<k>`). The 32 volumes of a shelf, in address order.
+- **Conjecture** (`/c/<address>`). All the blocks above. **Queneau strips** on the title: each slot flips forward and backward, and the address, text and figure follow.
 - **Search (reverse search).** Type an organism, a process or a molecule: the page gives the exact number of conjectures that contain it and lists the first ones by address. Pasting a title that belongs to the library returns its address.
-- **About.** See section 7.
-- **Methods.** How Simplicius works, the numbers, the sources and licences of the lexicon.
-- **Footer on every page:** *A parody. Not affiliated with or endorsed by Anthropic.*
+- **About** and **Methods.** Title and table of contents on the left, text on the right. See section 7.
+- **Top bar:** *INFINITE CONJECTURES*, then *CATALOG ∞* and the path; on the right *SEARCH ALL CONJECTURES* and a small *RANDOM* button.
+- **Footer on every page:** the dark strip reads *© 2026 Simplicius · A parody. Not affiliated with or endorsed by Anthropic.*
+- **Limits that matter more now that the site resembles the original:** no *Log in* button and no form that collects credentials or data; no Anthropic marks (no logo, no "© Anthropic", no "Claude" in the site's name).
+- The issue of the day (270 conjectures chosen by the date) is still computed by `Simplicius.issue` and tested, but no page shows it any more.
 
 ## 7. The About page
 

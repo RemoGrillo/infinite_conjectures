@@ -19,7 +19,7 @@ export function stripsHTML(segments) {
     const name = typeName(s.type);
     return `<span class="strip" data-slot="${s.slot}">` +
       `<button class="flip" data-d="-1" aria-label="Previous ${name}" title="Previous ${name}">‹</button>` +
-      `<span class="strip-text">${inner}</span>` +
+      `<span class="strip-text" data-type="${s.type}">${inner}</span>` +
       `<button class="flip" data-d="1" aria-label="Next ${name}" title="Next ${name}">›</button></span>`;
   }).join("");
 }

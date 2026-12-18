@@ -73,3 +73,24 @@ this project. Amino-acid identifiers are ChEBI identifiers looked up by name.
 
 None of these projects endorses Infinite Conjectures. The conjectures the
 site generates combine these terms at random and assert nothing about them.
+
+FONTS
+
+The site serves these fonts unmodified, converted from TrueType to WOFF2
+(no subsetting). Each is under the SIL Open Font License 1.1; the full
+licence texts are in assets/fonts/.
+
+Newsreader (variable, roman and italic)
+  Copyright 2020 The Newsreader Project Authors
+  Source:   https://github.com/productiontype/Newsreader (files from github.com/google/fonts, ofl/newsreader)
+  Licence:  SIL Open Font License 1.1, assets/fonts/OFL-Newsreader.txt
+
+DM Mono (Regular, Medium)
+  Copyright 2020 The DM Mono Project Authors
+  Source:   https://github.com/googlefonts/dm-mono (files from github.com/google/fonts, ofl/dmmono)
+  Licence:  SIL Open Font License 1.1, assets/fonts/OFL-DMMono.txt
+
+KALEIDOSCOPES
+
+The kaleidoscopes are drawn in the browser from textures that the code paints
+from each address. No image is downloaded or included.

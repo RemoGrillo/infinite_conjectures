@@ -1,72 +1,75 @@
-// Browse: the library by section (with its frames) and by shelf (address
-// ranges of 32 volumes, as in the Library of Babel), and a jump to an address.
+// The catalog (eight chapters, one per section), each chapter (a handful
+// of its conjectures and its frames), and the shelves: address ranges of
+// 32 volumes, as in the Library of Babel.
 
-import { esc, fmtBig, card, plateCanvas, activatePlates, listItem, loading, todayISO } from "./common.js";
+import { esc, fmtBig, roman, ARROW, entry, loading, todayISO, mountKaleidoscopes } from "./common.js";
 import { typeName } from "./strips.js";
-import { shelfOf, VOLUMES, SHELVES, WALLS } from "./conjecture.js";
+import { shelfOf, VOLUMES, WALLS } from "./conjecture.js";
 import { Rng, freshSeed } from "../simplicius/prng.js";
 
 export async function render(app, { match, token }) {
   const S = await app.S();
   if (!app.current(token)) return;
   const [, kind, arg] = match;
-  if (kind === "section") return section(app, S, Number(arg), token);
+  if (kind === "section") return chapter(app, S, Number(arg), token);
   if (kind === "shelf") return shelf(app, S, arg, token);
-  return overview(app, S, token);
-}
-
-function tabs(active) {
-  const t = (href, label, key) => `<a href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`;
-  return `<nav class="tabs">${t("/browse", "By section", "sections")}${t("/browse/shelf/0", "By shelf", "shelf")}</nav>`;
-}
-
-function jumpForm() {
-  return `<form class="form-row" id="jump">
-    <label class="visually-hidden" for="addr">Address</label>
-    <input id="addr" class="mono-input" placeholder="Jump to an address, e.g. 1.7G4K-2M9X-…" autocomplete="off" spellcheck="false">
-    <button class="btn">Go</button>
-  </form><p class="muted" id="jump-msg" style="margin-top:-10px"></p>`;
-}
-
-function wireJump(app, S) {
-  const f = app.main.querySelector("#jump");
-  f.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const v = f.addr.value.trim();
-    const A = S.library.parse(v);
-    if (A === null) {
-      app.main.querySelector("#jump-msg").textContent =
-        "That is not an address of this edition: addresses look like 1. followed by base-32 digits, below the size of the library.";
-      return;
-    }
-    app.navigate(`/c/${S.library.format(A)}`);
-  });
+  return catalog(app, S);
 }
 
 function sectionSize(S, id) {
   return S.frames.reduce((a, f, i) => (f.section === id ? a + S.library.sizes[i] : a), 0n);
 }
 
-async function overview(app, S, token) {
-  app.setTitle("Browse");
+function jumpForm() {
+  return `<form class="jump" id="jump">
+      <label class="visually-hidden" for="addr">Address</label>
+      <input id="addr" class="field" placeholder="Go to an address, e.g. 1.7NTV-F7RD-GAD7-B" autocomplete="off" spellcheck="false">
+      <button class="btn">Go</button>
+    </form><p class="jump-msg" id="jump-msg"></p>`;
+}
+
+function wireJump(app, S) {
+  const f = app.main.querySelector("#jump");
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const A = S.library.parse(f.addr.value.trim());
+    if (A === null) {
+      app.main.querySelector("#jump-msg").textContent =
+        "Not an address of this edition: 1. followed by base-32 digits, below the size of the library.";
+      return;
+    }
+    app.navigate(`/c/${S.library.format(A)}`);
+  });
+}
+
+function catalog(app, S) {
+  app.setTitle("Catalog");
   app.main.innerHTML = `
-  <div class="column">
-    <header class="page-head"><h1>Browse the library</h1>
-      <p>The library has ${S.sections.length} sections, ${S.frames.length} sentence frames and ${fmtBig(S.N)} conjectures.
-      Walk it by section, or shelf by shelf in the order of the addresses.</p></header>
-    ${tabs("sections")}
-    ${jumpForm()}
-    <div class="cards">${S.sections.map((s) => {
-      const n = sectionSize(S, s.id);
-      return `<a class="card" href="/browse/section/${s.id}">
-        ${plateCanvas(`section:${s.slug}`)}
-        <div><div class="eyebrow">Section ${s.id}</div>
-        <div class="card-title">${esc(s.title)}</div>
-        <div class="muted" style="font-size:13px;margin-top:4px">${esc(s.blurb)}</div>
-        <div class="card-addr">${fmtBig(n)} conjectures</div></div></a>`;
-    }).join("")}</div>
+  <div class="catalog">
+    <section class="catalog-left">
+      <div data-kaleido="catalog:brute-force" data-k="live"></div>
+      <div class="caption">
+        <div class="eyebrow">Catalog ∞</div>
+        <h1 class="display">Brute force</h1>
+        <div class="eyebrow">Life sciences</div>
+      </div>
+    </section>
+    <section class="catalog-right" aria-label="Chapters">
+      ${S.sections.map((s) => `
+      <a class="chapter-row" href="/browse/section/${s.id}">
+        <span class="c"><span class="eyebrow">Chapter ${roman(s.id)}</span><span class="t">${esc(s.title)}</span>
+          <span class="n">${fmtBig(sectionSize(S, s.id))} conjectures</span></span>
+        ${ARROW}
+      </a>`).join("")}
+      <a class="chapter-row" href="/browse/shelf/0">
+        <span class="c"><span class="eyebrow">Appendix</span><span class="t">The shelves, in the order of the addresses</span>
+          <span class="n">${fmtBig((S.N + VOLUMES - 1n) / VOLUMES)} shelves of ${VOLUMES} volumes</span></span>
+        ${ARROW}
+      </a>
+      ${jumpForm()}
+    </section>
   </div>`;
-  activatePlates(app.main);
+  mountKaleidoscopes(app.main);
   wireJump(app, S);
 }
 
@@ -76,33 +79,44 @@ function frameHTML(f) {
     : esc(p.lit))).join("");
 }
 
-async function section(app, S, id, token) {
+async function chapter(app, S, id, token) {
   const s = S.sections[id - 1];
   if (!s) return (await import("./notfound.js")).render(app, { token });
   app.setTitle(s.title);
+  app.crumbs([{ label: `Chapter ${roman(id)}` }]);
   const frames = S.frames.map((f, i) => ({ f, i })).filter(({ f }) => f.section === id);
+  const nextId = (id % S.sections.length) + 1;
   app.main.innerHTML = `
-  <div class="column">
-    <header class="page-head"><div class="eyebrow">Section ${id}</div><h1>${esc(s.title)}</h1>
-      <p>${esc(s.blurb)} ${fmtBig(sectionSize(S, id))} conjectures from ${frames.length} frames.</p></header>
-    ${tabs("sections")}
-    <h2 class="chapter-head">A handful from this section</h2>
-    <div id="sample">${loading()}</div>
-    <div class="btn-row" style="margin:18px 0 40px"><button class="btn" id="again">Another handful</button></div>
-    <h2 class="chapter-head">The frames</h2>
-    <table class="plain"><thead><tr><th>Frame</th><th style="text-align:right">Conjectures</th></tr></thead><tbody>
-    ${frames.map(({ f, i }) => `<tr><td class="frame-text">${frameHTML(f)}</td><td class="num">${fmtBig(S.library.sizes[i])}</td></tr>`).join("")}
-    </tbody></table>
+  <div class="page-top">
+    ${id > 1 ? `<a class="tlink" href="/browse/section/${id - 1}">← Previous chapter</a>` : "<span></span>"}
+    <a class="tlink" href="/browse/section/${nextId}">Next chapter ${ARROW}</a>
+  </div>
+  <div class="twocol">
+    <section class="twocol-left"><div class="sticky">
+      <div class="eyebrow">Chapter ${roman(id)}</div>
+      <div class="round-wrap"><div class="round" data-kaleido="section:${s.slug}" data-k="round"></div></div>
+      <h1 class="chapter-title">${esc(s.title)}</h1>
+      <hr class="short-rule">
+      <p>${esc(s.blurb)}</p>
+      <p>${fmtBig(sectionSize(S, id))} conjectures from ${frames.length} frames. Here are twelve of them; another handful is one click away.</p>
+      <button class="btn" id="again" type="button">Another handful</button>
+    </div></section>
+    <section class="twocol-right">
+      <ol class="entries" id="sample">${loading()}</ol>
+      <h2 class="section-head">The frames of this chapter</h2>
+      <table class="frames-table"><tbody>
+      ${frames.map(({ f, i }) => `<tr><td>${frameHTML(f)}</td><td class="num">${fmtBig(S.library.sizes[i])}</td></tr>`).join("")}
+      </tbody></table>
+    </section>
   </div>`;
+  mountKaleidoscopes(app.main);
   let seed = `section:${id}:${todayISO()}`;
   const draw = async () => {
     const rng = new Rng(seed);
-    const picks = Array.from({ length: 6 }, () => S.randomFrom(rng, id));
+    const picks = Array.from({ length: 12 }, () => S.randomFrom(rng, id));
     const sums = await Promise.all(picks.map((p) => S.summary(p.frame, p.fillers)));
     if (!app.current(token)) return;
-    const box = app.main.querySelector("#sample");
-    box.innerHTML = `<div class="cards">${sums.map(card).join("")}</div>`;
-    activatePlates(box);
+    app.main.querySelector("#sample").innerHTML = sums.map((x, k) => entry(x, roman(k + 1))).join("");
   };
   app.main.querySelector("#again").addEventListener("click", () => { seed = freshSeed(); draw(); });
   await draw();
@@ -115,36 +129,43 @@ async function shelf(app, S, arg, token) {
   if (k < 0n || k >= shelves) return (await import("./notfound.js")).render(app, { token });
   const loc = shelfOf(k * VOLUMES);
   app.setTitle(`Shelf ${k}`);
+  app.crumbs([{ href: "/browse/shelf/0", label: "Shelves" }, { label: `Shelf ${fmtBig(k)}` }]);
   const first = k * VOLUMES;
   const last = first + VOLUMES - 1n < S.N ? first + VOLUMES - 1n : S.N - 1n;
-  const randomShelf = () => new Rng(freshSeed()).big(shelves);
+  const randomShelf = new Rng(freshSeed()).big(shelves);
   app.main.innerHTML = `
-  <div class="column">
-    <header class="page-head"><div class="eyebrow">Shelf ${fmtBig(k)} of ${fmtBig(shelves)}</div>
-      <h1>Hexagon ${fmtBig(loc.hexagon)}, wall ${loc.wall}, shelf ${loc.shelfNo}</h1>
+  <div class="page-top">
+    <a class="tlink" href="/browse/shelf/${k > 0n ? k - 1n : shelves - 1n}">← Previous shelf</a>
+    <a class="tlink" href="/browse/shelf/${k + 1n < shelves ? k + 1n : 0n}">Next shelf ${ARROW}</a>
+  </div>
+  <div class="twocol">
+    <section class="twocol-left"><div class="sticky">
+      <div class="eyebrow">Shelf ${fmtBig(k)} of ${fmtBig(shelves)}</div>
+      <div class="round-wrap"><div class="round" data-kaleido="shelf:${k}" data-k="round"></div></div>
+      <h1 class="chapter-title">Hexagon ${fmtBig(loc.hexagon)}</h1>
+      <div class="cover-title" style="font-size:15px;letter-spacing:3px">Wall ${loc.wall} · shelf ${loc.shelfNo}</div>
+      <hr class="short-rule">
       <p>Each shelf holds ${VOLUMES} volumes, as in Borges's library; here five shelves make a wall and ${WALLS} walls a hexagon.
-      This one holds the addresses from <span class="mono">${S.library.format(first)}</span> to <span class="mono">${S.library.format(last)}</span>.
-      Neighbouring addresses are unrelated on purpose.</p></header>
-    ${tabs("shelf")}
-    ${jumpForm()}
-    <div class="btn-row" style="justify-content:space-between;margin-bottom:12px">
-      <a class="btn" href="/browse/shelf/${k > 0n ? k - 1n : shelves - 1n}">← Previous shelf</a>
-      <a class="btn" href="/browse/shelf/${randomShelf()}">Random shelf</a>
-      <a class="btn" href="/browse/shelf/${k + 1n < shelves ? k + 1n : 0n}">Next shelf →</a>
-    </div>
-    <ol class="list" id="vols" start="1"></ol>
+        This one holds the addresses from <span class="mono">${S.library.format(first)}</span> to <span class="mono">${S.library.format(last)}</span>.
+        Neighbouring addresses are unrelated on purpose.</p>
+      <a class="btn" href="/browse/shelf/${randomShelf}">Random shelf</a>
+      ${jumpForm()}
+    </div></section>
+    <section class="twocol-right">
+      <ol class="entries" id="vols"></ol>
+    </section>
   </div>`;
+  mountKaleidoscopes(app.main);
   wireJump(app, S);
   const ol = app.main.querySelector("#vols");
-  for (let A = first; A <= last; A++) {
-    ol.insertAdjacentHTML("beforeend", `<li data-a="${A}">${loading("…")}</li>`);
-  }
-  // load in order, a few at a time
-  const items = [...ol.children];
-  for (let i = 0; i < items.length; i += 8) {
-    const batch = items.slice(i, i + 8);
-    const sums = await Promise.all(batch.map((li) => S.summaryAt(S.library.format(BigInt(li.dataset.a)))));
+  const As = [];
+  for (let A = first; A <= last; A++) As.push(A);
+  ol.innerHTML = loading();
+  const html = [];
+  for (let i = 0; i < As.length; i += 8) {
+    const sums = await Promise.all(As.slice(i, i + 8).map((A) => S.summaryAt(S.library.format(A))));
     if (!app.current(token)) return;
-    batch.forEach((li, j) => { li.outerHTML = listItem(sums[j]); });
+    sums.forEach((x, j) => html.push(entry(x, roman(i + j + 1))));
+    ol.innerHTML = html.join("") + (html.length < As.length ? loading() : "");
   }
 }

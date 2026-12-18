@@ -1,7 +1,7 @@
 // Helpers shared by the views.
 
 import { escapeHTML } from "../simplicius/grammar.js";
-import { drawPlate } from "../simplicius/plate.js";
+import { kaleidoscope } from "../kaleido.js";
 
 export const esc = escapeHTML;
 
@@ -9,49 +9,42 @@ export function fmtBig(n) {
   return BigInt(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-export const darkMode = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+export const ARROW = `<svg class="arrow-svg" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.1"><path d="M1 6h9.5M6.5 2l4 4-4 4"/></svg>`;
+export const PLUS = `<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 0.5v11M0.5 6h11"/></svg>`;
+export const CROSS = `<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m1 1 10 10M11 1 1 11"/></svg>`;
 
-// Plates are drawn lazily, when they scroll into view.
-let observer = null;
-function plateObserver() {
-  if (!observer) {
-    observer = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        observer.unobserve(e.target);
-        drawPlate(e.target, e.target.dataset.seed, { dark: darkMode() });
-      }
-    }, { rootMargin: "200px" });
+export function roman(n) {
+  const r = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let out = "";
+  for (const [v, s] of r) while (n >= v) { out += s; n -= v; }
+  return out;
+}
+
+// Kaleidoscopes: <div data-kaleido="seed" data-k="still|live|round"> placeholders, mounted after render.
+export function mountKaleidoscopes(root, opts = {}) {
+  const out = [];
+  for (const el of root.querySelectorAll("[data-kaleido]")) {
+    const mode = el.dataset.k || "still";
+    out.push(kaleidoscope(el, el.dataset.kaleido, {
+      animate: mode !== "still",
+      controls: mode !== "still",
+      webgl: mode !== "still",
+      tiles: mode === "round" ? 2.2 : mode === "still" ? 2.2 : 2.6,
+      scroll: mode !== "still",
+      buttonHost: el.closest(".round-wrap") || undefined,
+      ...opts,
+    }));
   }
-  return observer;
+  return out;
 }
 
-export function plateCanvas(seed, w = 160, h = 120, cls = "") {
-  return `<canvas class="${cls}" width="${w}" height="${h}" data-seed="${esc(seed)}" aria-hidden="true"></canvas>`;
-}
-
-export function activatePlates(root) {
-  for (const c of root.querySelectorAll("canvas[data-seed]")) plateObserver().observe(c);
-}
-
-// Redraw plates when the colour scheme changes.
-window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
-  for (const c of document.querySelectorAll("canvas[data-seed]")) drawPlate(c, c.dataset.seed, { dark: darkMode() });
-});
-
-export function card(sum) {
-  return `<a class="card" href="/c/${sum.address}">
-    ${plateCanvas(sum.address)}
-    <div>
-      <div class="eyebrow"><span class="status">Conjecture</span> · ${esc(sum.section.title)}</div>
-      <div class="card-title">${sum.titleHTML}</div>
-      <div class="card-addr">${sum.address}</div>
-    </div>
-  </a>`;
-}
-
-export function listItem(sum) {
-  return `<li><a class="t" href="/c/${sum.address}">${sum.titleHTML}</a><span class="a">${sum.address} · ${esc(sum.section.title)}</span></li>`;
+// One entry in a numbered list (chapters, shelves, search results).
+export function entry(sum, num) {
+  return `<li class="entry">
+    <div class="num">${esc(num)}</div>
+    <div><a href="/c/${sum.address}"><span class="t">${sum.titleHTML}</span></a>
+      <p class="d">${esc(sum.section.title)}. <span class="mono">${sum.address}</span></p></div>
+  </li>`;
 }
 
 export function loading(text = "Consulting the shelves…") {
@@ -67,4 +60,13 @@ export function longDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   return `${d} ${months[m - 1]} ${y}`;
+}
+
+// Copy text, and say so on the button for a moment.
+export async function copyWithFeedback(button, text, label) {
+  const span = button.querySelector(".lbl") || button;
+  const before = span.textContent;
+  try { await navigator.clipboard.writeText(text); span.textContent = label || "Copied"; }
+  catch { span.textContent = "Copy failed"; }
+  setTimeout(() => { span.textContent = before; }, 1800);
 }
