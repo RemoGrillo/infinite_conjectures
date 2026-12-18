@@ -17,3 +17,6 @@ __pycache__/
 .env
 .env.*
 .claude/settings.local.json
+
+# private, machine-specific notes (never committed)
+*.local.md
