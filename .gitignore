@@ -1,0 +1,19 @@
+# raw ontology downloads (rebuilt by tools/build_lexicon.py)
+vendor/
+
+# local tooling
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# editor and system files
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# local settings and secrets
+.env
+.env.*
+.claude/settings.local.json
