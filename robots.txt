@@ -1,0 +1,5 @@
+# The library is infinite in practice: please do not try to crawl it.
+User-agent: *
+Disallow: /c/
+Disallow: /browse/shelf/
+Disallow: /search

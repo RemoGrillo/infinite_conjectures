@@ -1,0 +1,55 @@
+# Example nginx virtual host for Infinite Conjectures.
+# Replace example.org and the root path. Add HTTPS with your usual tool
+# (for example certbot --nginx), which edits this block in place.
+
+server {
+    listen 80;
+    server_name example.org;
+
+    root /var/www/example.org;
+    index index.html;
+    charset utf-8;
+
+    # Compress the text formats the site is made of (nginx compresses only
+    # text/html by default).
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 6;
+    gzip_min_length 256;
+    gzip_types text/css application/javascript text/javascript application/json image/svg+xml text/plain;
+
+    # add_header is not inherited by a location that sets its own headers,
+    # so the security headers are repeated where needed.
+    set $csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+
+    # Never serve hidden files (.git and the like).
+    location ~ /\. { deny all; return 404; }
+
+    # The frozen lexicon and the fonts never change: cache them for a year.
+    location ^~ /lexicon/ed1/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+    location ^~ /assets/fonts/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Code, styles and texts change with each deployment.
+    location ~ ^/(assets|js|content|lexicon)/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=300" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Every other path is a route of the single-page app.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Content-Security-Policy $csp always;
+    }
+}
