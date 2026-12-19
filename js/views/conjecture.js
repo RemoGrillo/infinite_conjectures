@@ -6,7 +6,7 @@
 
 import { esc, fmtBig, roman, ARROW, PLUS, CROSS, mountKaleidoscopes, copyWithFeedback } from "./common.js";
 import { stripsHTML, wireStrips, refocus, typeName } from "./strips.js";
-import { spin, nudge } from "./reels.js";
+import { spinAll, spinAddress, addressHTML, nudge } from "./reels.js";
 import { renderFigure, figureCaption, renderChart } from "../simplicius/figure.js";
 import { NOTICE } from "../simplicius/simplicius.js";
 import { Rng } from "../simplicius/prng.js";
@@ -87,7 +87,7 @@ export async function render(app, { match, token }) {
       <div class="conj-top"><a class="tlink" href="/c/${nextAddr}">Next conjecture ${ARROW}</a></div>
       <h1 class="conj-title" id="title">${stripsHTML(c.segments)}</h1>
       <hr class="short-rule">
-      <p class="conj-addr">Conjecture <span class="var-addr" id="addr">${state.spin ? "1.····-····-····-·" : c.address}</span></p>
+      <p class="conj-addr">Conjecture <span class="var-addr" id="addr">${addressHTML(c.address)}</span></p>
 
       <div class="column">
         <section class="sig" id="sig" aria-labelledby="sig-h">
@@ -204,7 +204,7 @@ export async function render(app, { match, token }) {
   // cite and share
   const url = `${location.origin}/c/${c.address}`;
   main.querySelector("#cite").addEventListener("click", (e) => copyWithFeedback(e.currentTarget,
-    `Simplicius (edition ${c.edition}). “${c.title}.” Infinite Conjectures, ${c.address}. ${url}. Procedurally generated; no evidence exists.`));
+    `Misanthropic Simplicius (edition ${c.edition}). “${c.title}.” Infinite Conjectures, ${c.address}. ${url}. Procedurally generated; no evidence exists.`));
   main.querySelector("#share").addEventListener("click", (e) => copyWithFeedback(e.currentTarget, url));
 
   // the index follows the reader
@@ -229,6 +229,8 @@ export async function render(app, { match, token }) {
   if (state.nudge !== undefined) {
     refocus(title, state.nudge, state.d);
     nudge(title, S, state.nudge);
+    const ad = main.querySelector("#addr");
+    if (ad) spinAddress(ad, { stops: [300, 700] });
     history.replaceState(null, "", location.href);
   }
 
@@ -237,7 +239,7 @@ export async function render(app, { match, token }) {
     history.replaceState(null, "", location.href);
     await document.fonts?.ready;
     if (!app.current(token)) return;
-    const run = spin(title, S, { start: state.t0 });
+    const run = spinAll(title, S, main.querySelector("#addr"), { start: state.t0 });
     const skip = (e) => {
       if (e.type === "keydown" && ["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
       run.skip();
@@ -247,7 +249,5 @@ export async function render(app, { match, token }) {
     await run.done;
     document.removeEventListener("pointerdown", skip, true);
     document.removeEventListener("keydown", skip, true);
-    const addr = main.querySelector("#addr");
-    if (addr) addr.textContent = c.address;
   }
 }

@@ -208,23 +208,22 @@ function initialState(seed, opts) {
 
 const live = new Set();
 
-// Mount a kaleidoscope inside `host` (an element sized by CSS).
-//   opts.animate   false for a still image (thumbnails)
-//   opts.controls  pause button and rotation by drag and keyboard
+// Mount a still kaleidoscope inside `host` (an element sized by CSS). It does
+// not move: it is redrawn only when its size changes or when the seed does,
+// and a new seed replaces the old picture with a short cross-fade.
 export function kaleidoscope(host, seed, opts = {}) {
-  const animate = opts.animate !== false && !reducedMotion();
   const canvas = document.createElement("canvas");
   canvas.className = "kaleido-canvas";
   canvas.setAttribute("aria-hidden", "true");
   host.prepend(canvas);
   host.classList.add("kaleido");
+  host.setAttribute("role", "img");
+  host.setAttribute("aria-label", opts.label || "Kaleidoscope generated from this conjecture's address");
   let gl = opts.webgl === false ? null : makeGL(canvas);
   const ctx = gl ? null : canvas.getContext("2d");
   let img = plate(seed, opts.texture || (gl ? TEX : 256));
   if (gl) gl.setImage(img);
   let st = initialState(seed, opts);
-  let speed = 1, targetSpeed = 1;
-  let paused = !animate, visible = true, raf = 0, last = 0, spin = 0;
   let w = 0, h = 0;
 
   const resize = () => {
@@ -236,117 +235,43 @@ export function kaleidoscope(host, seed, opts = {}) {
   };
   const render = () => {
     if (!w) resize();
-    const s = { ...st, rot: st.rot + spin + (opts.scroll === false ? 0 : window.scrollY * 0.0004) };
-    if (gl) gl.draw(s, w, h); else draw2D(ctx, img, s, w, h);
+    if (gl) gl.draw(st, w, h); else draw2D(ctx, img, st, w, h);
   };
-  const frame = (t) => {
-    raf = 0;
-    const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
-    last = t;
-    speed += (targetSpeed - speed) * Math.min(1, dt * 2.5);
-    st.offX += Math.cos(st.dir) * st.drift * dt * speed;
-    st.offY += Math.sin(st.dir) * st.drift * dt * speed;
-    st.tang += 0.02 * dt * speed;
-    st.dir += 0.05 * dt;
-    spin += (speed - 1) * 0.35 * dt;
-    render();
-    schedule();
-  };
-  const schedule = () => {
-    if (!raf && !paused && visible && !document.hidden) raf = requestAnimationFrame(frame);
-  };
-  const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; };
-
-  // keep the drawing sharp, and stop when nobody can see it
   const ro = new ResizeObserver(() => { if (resize()) render(); });
   ro.observe(host);
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? schedule() : stop(); });
-  io.observe(host);
-  const onVis = () => (document.hidden ? stop() : schedule());
-  document.addEventListener("visibilitychange", onVis);
-  const onScroll = () => { if (paused || !raf) render(); };
-  if (opts.scroll !== false) window.addEventListener("scroll", onScroll, { passive: true });
-
-  // controls
-  let button = null;
-  if (opts.controls) {
-    button = document.createElement("button");
-    button.className = "kaleido-pause";
-    button.type = "button";
-    const label = () => {
-      button.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
-      button.title = paused ? "Play animation" : "Pause animation";
-      button.innerHTML = paused
-        ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>`
-        : `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>`;
-    };
-    label();
-    button.addEventListener("click", (e) => {
-      e.stopPropagation();
-      paused = !paused;
-      label();
-      paused ? stop() : schedule();
-    });
-    (opts.buttonHost || host).append(button);
-
-    // rotate by dragging, or with the arrow keys
-    host.tabIndex = 0;
-    host.setAttribute("role", "img");
-    host.setAttribute("aria-label", opts.label || "Kaleidoscope generated from this conjecture. Drag or use the arrow keys to turn it.");
-    let drag = null;
-    host.addEventListener("pointerdown", (e) => {
-      if (e.target === button || button.contains(e.target)) return;
-      const r = host.getBoundingClientRect();
-      drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, a: Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2), rot: st.rot };
-      host.setPointerCapture(e.pointerId);
-      host.classList.add("dragging");
-    });
-    host.addEventListener("pointermove", (e) => {
-      if (!drag) return;
-      const a = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
-      st.rot = drag.rot - (a - drag.a);
-      render();
-    });
-    const end = () => { drag = null; host.classList.remove("dragging"); };
-    host.addEventListener("pointerup", end);
-    host.addEventListener("pointercancel", end);
-    host.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        st.rot += (e.key === "ArrowLeft" ? 1 : -1) * 0.08;
-        render();
-        e.preventDefault();
-      } else if (e.key === " " && e.target === host) { button.click(); e.preventDefault(); }
-    });
-  }
 
   const api = {
-    // a new source image, as when the home page draws another conjecture
+    // a new picture, as when the home page draws another conjecture
     setSeed(newSeed) {
+      if (newSeed === seed) return;
+      let ghost = null;
+      if (w && !reducedMotion()) {
+        // keep the old picture on top for a moment, then fade it out
+        render();
+        ghost = document.createElement("canvas");
+        ghost.className = "kaleido-ghost";
+        ghost.width = w; ghost.height = h;
+        ghost.getContext("2d").drawImage(canvas, 0, 0);
+        host.append(ghost);
+      }
       seed = newSeed;
       img = plate(seed, opts.texture || (gl ? TEX : 256));
       if (gl) gl.setImage(img);
-      const keep = { rot: st.rot };
-      st = { ...initialState(seed, opts), ...keep };
+      st = initialState(seed, opts);
       render();
+      if (ghost) {
+        requestAnimationFrame(() => requestAnimationFrame(() => ghost.classList.add("gone")));
+        setTimeout(() => ghost.remove(), 400);
+      }
     },
-    // turn faster while the slot machine runs
-    boost(on) { targetSpeed = on ? 14 : 1; if (on) schedule(); },
-    destroy() {
-      stop(); ro.disconnect(); io.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("scroll", onScroll);
-      live.delete(api);
-    },
+    destroy() { ro.disconnect(); live.delete(api); },
   };
   live.add(api);
   render();
-  schedule();
   return api;
 }
 
 // The router calls this before drawing a new page.
 export function destroyAll() {
-  for (const k of [...live]) {
-    k.destroy();
-  }
+  for (const k of [...live]) k.destroy();
 }

@@ -42,7 +42,7 @@ Reference values read from the original's stylesheet:
 | Darkest | `#141413` |
 | Accent ("clay") | `#d97757`, emphasized `#ba5b3c` |
 
-- A dark theme mirrors the neutral scale. Support `prefers-color-scheme`.
+- Light for everyone, as in the original, whatever the system prefers (revised 19 December 2026). A dark theme mirrors the neutral scale and is chosen by hand with a small *Light / Dark* switch in the footer (never in the top bar); the choice is kept in `localStorage` (no cookie) and applied before the first paint by a classic script in `<head>` (`js/theme.js`; no inline script, for the CSP).
 - **Revised on 18 December 2026 (owner's request 2), after measuring the original at 1440×900:**
   - The whole interface is set in monospaced capitals, 12/19 px, weight 400: bar, buttons, text links, footer items, labels. A sans appears only in the dark strip at the bottom.
   - Text is set in a serif, 18/27 px, weight 400.
@@ -58,9 +58,9 @@ Revised on 18 December 2026. Pages use the full width and are divided into colum
 
 - **Top bar:** 60 px, full width, 32 px side margins, bottom rule. On the left the site name and, after a dashed divider, the path (catalog ▸ chapter ▸ conjecture). On the right a search link with a small lens and a small button. No logo.
 - **Buttons:** mono capitals, 36 px high, padding 4 px 16 px, 2 px corners. Primary is ink on paper reversed; secondary is the tint `#f5f4ed` with a 1 px `#dedcd1` border. Small buttons are 32 px high. Text links are underlined mono capitals with an arrow.
-- **Home:** fills the screen, split by a vertical rule. Left 57.5 %: content centred vertically (title on two lines, rule, text, buttons). Right 42.5 %: a nearly square kaleidoscope with a pause button, then a centred caption (eyebrow with a dashed divider, spaced title, an italic line, *Open catalog →*).
+- **Home:** fills the screen, split by a vertical rule. Left 57.5 %: content centred vertically (title on two lines, rule, text, buttons). Right 42.5 %: a nearly square still kaleidoscope, then a centred caption (eyebrow with a dashed divider, spaced title, an italic line, *Open catalog →*).
 - **Catalog:** left column 612 px on a slightly darker tint (large kaleidoscope, eyebrow, very large spaced title, subtitle); right column, rows of about 102 px separated by dashed rules, each with *Chapter I* and a serif title, centred, with an arrow on the right.
-- **Chapter:** a row under the bar with *Next chapter →*. Left 564 px: eyebrow, a 264 px circular kaleidoscope with its pause button beside it, spaced title, rule. Right: list entries in a grid (large light roman numeral in a 128 px column, then title and description), dashed rule under each.
+- **Chapter:** a row under the bar with *Next chapter →*. Left 564 px: eyebrow, a 264 px circular kaleidoscope, spaced title, rule. Right: list entries in a grid (large light roman numeral in a 128 px column, then title and description), dashed rule under each.
 - **Conjecture:** three columns. Left rail 248 px: numbered index of the page (the active entry on the tint `#f0eee6`), then *Topics* with chips. Centre: *Next conjecture →*, large centred title with rule, *Significance if true* between two dashed rules with a × to close it, summary with indented first line and superscript citations, figure in a light frame with an italic caption led by a bold *Fig. 1*, *Supporting evidence* as an accordion with *Open all*, *Potential follow-ups* in a tinted box with an italic lead, *Data* and *References* as folding boxes. Right rail 248 px: *Take part*, *Cite*, *Share*, *Versions*. Below: a row of related conjectures.
 - **Footer:** a rule, the site name on the left and three columns of links (serif spaced eyebrow with rule, mono capital items), then a dark strip 50 px high (`#141413`) with light sans text.
 
@@ -210,7 +210,7 @@ Derived from the same seed, mirroring the blocks in 3.3: card, significance, sum
 Everything is derived from the address.
 
 1. **SVG diagram** in the manner of the original (800×640, labels from the lexicon), chosen by frame: boxes-and-arrows mechanism, genome track with arrow-shaped genes, small phylogeny with presence/absence dots, bar chart, cell schematic. Keep the "seen / proposed" legend, with "seen" left empty: everything is dashed.
-2. **Kaleidoscope** (revised 18 December 2026, replacing the plates): a three-mirror kaleidoscope (a tiling of equilateral triangles with 60° symmetry) laid over a source image painted from the address in the manner of a natural-history plate: warped noise, wing veins and bands, eyespots, petals, marbling, a printing grain, in high-contrast natural-history palettes. WebGL, with a canvas 2D fallback. It moves slowly, has a 32 px pause button (*Pause animation* / *Play animation*), turns when dragged or with the arrow keys, and reacts slightly to scrolling. It stops when off screen or when the tab is hidden; pixel density is capped at 2; with `prefers-reduced-motion` it shows a still frame. Shapes: nearly square on the home page and the catalog, circular (264 px) at the head of chapters, small and still in lists of related conjectures.
+2. **Kaleidoscope** (revised 18 December 2026, replacing the plates): a three-mirror kaleidoscope (a tiling of equilateral triangles with 60° symmetry) laid over a source image painted from the address in the manner of a natural-history plate: warped noise, wing veins and bands, eyespots, petals, marbling, a printing grain, in high-contrast natural-history palettes. WebGL, with a canvas 2D fallback. Since 19 December 2026 it is a **still picture** everywhere: no rotation, no drift, no pause button, no dragging. It is redrawn only when its size changes or when the conjecture does; on the home page a new conjecture replaces the picture with a short cross-fade (0.3 s; none with `prefers-reduced-motion`). Pixel density is capped at 2. Shapes: nearly square on the home page and the catalog, circular (264 px) at the head of chapters, small and still in lists of related conjectures.
 
 ### 5.7 The slot machine
 
@@ -220,15 +220,16 @@ Everything is derived from the address.
 - Reels stop one after the other, in reading order: the first is still 1 s after the click, then one every 0.4 s (with five reels everything is still by 2.6 s; with many the step shrinks so that the last is still by 3 s). Each decelerates and settles with a small bounce; times are counted from the click (revised 18 December 2026).
 - Each reel window is one line high, with a fade at the top and the bottom; a term that wraps gets one window per line. Once still, terms wrap like ordinary text and the lines of the title are balanced.
 - No reflow: the final text is laid out from the start (transparent while the reels run).
-- The result is the address's: the animation is staging. The address shown updates when the last reel stops.
+- The result is the address's: the animation is staging.
+- The address spins too, wherever the title does (revised 19 December 2026): the edition prefix *1.* stays, each group of characters is a reel of random Crockford characters of the same length, and the groups stop left to right, the first with the first reel of the title and the last with its last reel. The address is monospaced and laid out from the start, so the line does not move; once still it can be selected and copied. When a strip is turned by hand, the address spins briefly with it.
 - A click or a key stops everything at once. With `prefers-reduced-motion` there is no animation; screen readers are given only the final sentence.
-- Queneau strips remain: once the reels are still, each movable part can be turned by hand, and turning it spins only that reel, briefly. While the reels spin, the kaleidoscope turns faster.
+- Queneau strips remain: once the reels are still, each movable part can be turned by hand, and turning it spins only that reel, briefly.
 
 ## 6. Pages
 
 Revised on 18 December 2026.
 
-- **Home.** Left: *INFINITE / CONJECTURES* and a rule, then one conjecture drawn at random on every visit, large (light serif, about 33 px, centred, not capitalised), with its reels; one line in the style of an eyebrow (*Conjecture 1.… · one of N*); one italic line, the reverse of the original's grants: *No grants are offered. Test this conjecture yourself, with your own country's money.*; buttons *Another* (primary), *Read it*, *Learn more*. Right: the kaleidoscope of the conjecture shown, captioned *Catalog ∞ ┊ Life sciences*, its chapter, an italic line, *Open catalog →*. Nothing else above the footer. On narrow screens the conjecture comes first, then the kaleidoscope.
+- **Home.** Left: *INFINITE / CONJECTURES* and a rule, then one conjecture drawn at random on every visit, large (light serif, about 33 px, centred, not capitalised), with its reels; one line in the style of an eyebrow (*Conjecture 1.… · one of N*); buttons *Another* (primary, in the dark lavender of addresses, since it makes a new one), *Read it*, *Learn more*; under the buttons, small and in the interface's mono capitals, the reverse of the original's grants: *To test whether this conjecture is true, ask your country for money.* Under the site title, a colophon in small spaced mono capitals between hairlines, with the hexagon: *Model — Misanthropic Simplicius*. Right: the kaleidoscope of the conjecture shown, captioned *Catalog ∞ ┊ Life sciences*, its chapter, an italic line, *Open catalog →*. Nothing else above the footer. On narrow screens the conjecture comes first, then the kaleidoscope.
 - **Catalog** (`/browse`). The eight sections as chapters; an appendix to the shelves; jump to an address.
 - **Chapter** (`/browse/section/<n>`). A handful of conjectures from the section, and its frames.
 - **Shelf** (`/browse/shelf/<k>`). The 32 volumes of a shelf, in address order.
@@ -236,13 +237,17 @@ Revised on 18 December 2026.
 - **Search (reverse search).** Type an organism, a process or a molecule: the page gives the exact number of conjectures that contain it and lists the first ones by address. Pasting a title that belongs to the library returns its address.
 - **About** and **Methods.** Title and table of contents on the left, text on the right. See section 7.
 - **Top bar:** *INFINITE CONJECTURES*, then *CATALOG ∞* and the path; on the right *SEARCH ALL CONJECTURES*, *ABOUT* and a small *RANDOM* button.
-- **Footer on every page:** the dark strip reads *© 2026 Simplicius · A parody. Not affiliated with or endorsed by Anthropic.*
+- **Footer on every page:** under the site name, the *Light / Dark* switch; the dark strip reads *© 2026 Simplicius · A parody. Not affiliated with or endorsed by Anthropic.*
 - **Limits that matter more now that the site resembles the original:** no *Log in* button and no form that collects credentials or data; no Anthropic marks (no logo, no "© Anthropic", no "Claude" in the site's name).
 - The issue of the day (270 conjectures chosen by the date) is still computed by `Simplicius.issue` and tested, but no page shows it any more.
 
 ## 7. The About page
 
-Revised 18 December 2026: the page reads in a minute, about 250–300 words. It keeps what the site is (two or three sentences), the brute-force bet (two sentences), the ancestors as a dry list (one line each: Queneau, Borges, libraryofbabel.info, SCIgen and the other parodists, DEC), Simplicius in one line, and the caveats in two lines. The longer history below (ancestors, combining as a method, the name) lives on the Methods page.
+Revised 19 December 2026: about 350–400 words, with three small SVG figures in the site's style and the tints of the variables, legible in both themes and on a phone. It explains the parody (Claude Conjectures: 270 chosen and documented conjectures produced by Claude models, with grants to test them; here a "model" called Misanthropic Simplicius that is a combinatorial algorithm, with no selection, no evidence and no grants, quantity in place of judgement; a parody, not affiliated with or endorsed by Anthropic) and the idea of Babel (every conjecture already exists at a fixed address; generating one opens an address; some may be true, the library cannot say which, and finding out costs experiments; no invented percentages). Figures: (1) one frame with Queneau strips of alternatives under its slots, 2,484 × 20 × 64 × 48 = 152,616,960; (2) sizes on a log scale: 270; 10^14; N = 10,638,702,493,190,449,120; 25^1,312,000 ≈ 10^1,834,097 on a broken bar; (3) a field of identical dots. References stay as a dry list.
+
+Naming: *Misanthropic Simplicius* where the model is presented (home colophon, About, Methods, citation, page description), *Simplicius* as the short name in running text. It is a pun and must read as one: nothing imitates Anthropic's logo, marks or graphics.
+
+Earlier revision, 18 December 2026: the page reads in a minute, about 250–300 words. It keeps what the site is (two or three sentences), the brute-force bet (two sentences), the ancestors as a dry list (one line each: Queneau, Borges, libraryofbabel.info, SCIgen and the other parodists, DEC), Simplicius in one line, and the caveats in two lines. The longer history below (ancestors, combining as a method, the name) lives on the Methods page.
 
 Original outline:
 

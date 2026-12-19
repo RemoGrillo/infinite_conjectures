@@ -21,17 +21,14 @@ export function roman(n) {
 }
 
 // Kaleidoscopes: <div data-kaleido="seed" data-k="still|live|round"> placeholders, mounted after render.
+// All are still pictures; "live" ones change picture when the conjecture does.
 export function mountKaleidoscopes(root, opts = {}) {
   const out = [];
   for (const el of root.querySelectorAll("[data-kaleido]")) {
     const mode = el.dataset.k || "still";
     out.push(kaleidoscope(el, el.dataset.kaleido, {
-      animate: mode !== "still",
-      controls: mode !== "still",
       webgl: mode !== "still",
       tiles: mode === "round" ? 2.2 : mode === "still" ? 2.2 : 2.6,
-      scroll: mode !== "still",
-      buttonHost: el.closest(".round-wrap") || undefined,
       ...opts,
     }));
   }

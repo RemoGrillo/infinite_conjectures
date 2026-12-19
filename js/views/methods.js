@@ -38,7 +38,7 @@ export async function render(app, { token }) {
     <p>Everything on this site is computed in your browser by a deterministic program. No model is consulted when you visit.</p>
 
     <h2>The lexicon</h2>
-    <p>Simplicius draws its terms from ${fmtBig(m.total)} labels in ${types.length} slot types, taken from open biological ontologies
+    <p>Misanthropic Simplicius (Simplicius for short) draws its terms from ${fmtBig(m.total)} labels in ${types.length} slot types, taken from open biological ontologies
       and a few short lists written by hand. A build script downloads each source once, keeps terms that are current (not obsolete),
       readable and of bounded length, removes medical, pharmacological and pathogen-related vocabulary, shuffles each list with a fixed key
       and stores it in blocks of ${m.blockSize} terms. A conjecture page downloads only the blocks it needs.</p>
@@ -71,9 +71,9 @@ export async function render(app, { token }) {
       Their legend distinguishes what was seen (solid) from what is proposed (dashed); nothing was seen, so everything is dashed.
       Each conjecture also has a kaleidoscope: a three-mirror kaleidoscope (a tiling of equilateral triangles, each the mirror
       image of its neighbours) laid over a texture painted from the address, in the manner of a natural-history plate: warped noise,
-      wing veins and bands, eyespots, petals, a printing grain. No image is downloaded.</p>
+      wing veins and bands, eyespots, petals, a printing grain. It is a still picture, and no image is downloaded.</p>
     <p>On the home page, and when you ask for a random conjecture, the movable parts of the title spin like the reels of a slot
-      machine and stop one after the other. The animation is staging only: the conjecture, and its address, were drawn before the
+      machine and stop one after the other, and so do the groups of characters of the address. The animation is staging only: the conjecture, and its address, were drawn before the
       first reel moved.</p>
 
     <h2>Random choices</h2>
@@ -128,7 +128,8 @@ export async function render(app, { token }) {
     <p>In Galileo's <em>Dialogo sopra i due massimi sistemi del mondo</em> (1632), Simplicio defends the received, Aristotelian view of
       the world against the new one. His name is said to recall Simplicius of Cilicia (c. 480–560), the Neoplatonist philosopher who
       wrote the most important ancient commentaries on Aristotle, and it was suspected of hiding <em>semplice</em>, simpleton. Our
-      Simplicius is a little of both: a diligent commentator on the received vocabulary of biology, and a simple machine.</p>
+      Simplicius is a little of both: a diligent commentator on the received vocabulary of biology, and a simple machine.
+      Its full name, Misanthropic Simplicius, is a pun on the name of the company whose catalog this site parodies, and nothing more.</p>
 
     <h2>Sources and licences</h2>
     <table class="table"><thead><tr><th>Source</th><th>Version</th><th>Licence</th></tr></thead><tbody>

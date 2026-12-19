@@ -4,7 +4,10 @@
 
 import { esc, fmtBig, roman, ARROW, mountKaleidoscopes } from "./common.js";
 import { stripsHTML, wireStrips } from "./strips.js";
-import { spin, nudge } from "./reels.js";
+import { spinAll, spinAddress, addressHTML, nudge } from "./reels.js";
+
+// the mark of Simplicius: a hexagon, as in a gallery of the Library of Babel
+const HEX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.2 20.5 7.1v9.8L12 21.8 3.5 16.9V7.1Z"/><path d="M12 6.4 16.9 9.2v5.6L12 17.6 7.1 14.8V9.2Z" stroke-width="1.1"/></svg>`;
 
 export async function render(app, { token }) {
   const S = await app.S();
@@ -19,16 +22,17 @@ export async function render(app, { token }) {
   <div class="home">
     <section class="home-left">
       <h1 class="display">Infinite<br>Conjectures</h1>
+      <p class="colophon"><span class="colophon-hex" aria-hidden="true">${HEX}</span><span>Model</span><span class="colophon-rule" aria-hidden="true"></span><span>Misanthropic Simplicius</span></p>
       <hr class="short-rule">
       <p class="home-conj" id="conj"></p>
       <p class="home-meta" id="meta"></p>
-      <p class="home-dare">No grants are offered. Test this conjecture yourself, with your own country's money.</p>
       <p class="visually-hidden" aria-live="polite" id="said"></p>
       <div class="btn-row">
-        <button class="btn primary" id="another" type="button">Another</button>
+        <button class="btn primary another" id="another" type="button">Another</button>
         <a class="btn" id="read" href="/c/${address}">Read it</a>
         <a class="btn" href="/about">Learn more</a>
       </div>
+      <p class="home-dare">To test whether this conjecture is true, ask your country for money.</p>
     </section>
     <section class="home-right" aria-label="Kaleidoscope of this conjecture">
       <div data-kaleido="${address}" data-k="live" id="kal"></div>
@@ -47,15 +51,16 @@ export async function render(app, { token }) {
   const read = app.main.querySelector("#read");
   const [kal] = mountKaleidoscopes(app.main);
 
+  // the address is in the page from the start (its groups spin with the title)
+  const setMeta = () => {
+    meta.innerHTML = `Conjecture <span class="mono var-addr" id="code">${addressHTML(sum.address)}</span> · one of ${fmtBig(S.N)}`;
+    return meta.querySelector("#code");
+  };
   const showMeta = () => {
-    meta.innerHTML = `Conjecture <span class="mono var-addr">${sum.address}</span> · one of ${fmtBig(S.N)}`;
     read.href = `/c/${sum.address}`;
     app.main.querySelector("#sec-title").textContent = sum.section.title;
     app.main.querySelector("#sec-line").textContent = `Chapter ${roman(sum.section.id)} of the catalog`;
     said.textContent = sum.title;
-  };
-  const pendingMeta = () => {
-    meta.innerHTML = `Conjecture <span class="mono var-addr">1.····-····-····-·</span> · one of ${fmtBig(S.N)}`;
   };
 
   // the next conjecture is drawn in advance, so that Another answers at once
@@ -68,14 +73,12 @@ export async function render(app, { token }) {
   let running = null;
   const play = async (start) => {
     conj.innerHTML = stripsHTML(sum.segments);
+    const code = setMeta();
     await document.fonts?.ready;
     if (!app.current(token)) return;
-    pendingMeta();
-    kal?.boost(true);
-    running = spin(conj, S, { start });
+    running = spinAll(conj, S, code, { start });
     await running.done;
     running = null;
-    kal?.boost(false);
     if (app.current(token)) { showMeta(); prefetch(); }
   };
 
@@ -118,7 +121,8 @@ export async function render(app, { token }) {
     conj.querySelector(`.strip[data-slot="${slot}"] .flip[data-d="${d}"]`)?.focus({ preventScroll: true });
     kal?.setSeed(address);
     const r = nudge(conj, S, slot);
-    await r?.done;
+    const a = spinAddress(setMeta(), { stops: [300, 700] });
+    await Promise.all([r?.done, a.done]);
     showMeta();
   });
 

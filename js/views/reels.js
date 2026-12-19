@@ -64,9 +64,11 @@ function fragments(el, host) {
 // Spin the reels inside `root` (elements .strip-text with data-type).
 //   stops     times (ms from `start`) at which each reel is still, bounce included
 //   start     performance.now() of the click that asked for the spin
+//   selector  the elements that are reels (default: the strips of a title)
+//   terms     (el, n, seed) => n strings to run past (default: lexicon terms)
 //   returns { done, skip }: done resolves when every reel has stopped
-export function spin(root, S, { stops, start, onStop } = {}) {
-  const reels = [...root.querySelectorAll(".strip-text[data-type]")];
+export function spin(root, S, { stops, start, onStop, selector = ".strip-text[data-type]", terms: termsOf } = {}) {
+  const reels = [...root.querySelectorAll(selector)];
   let skipNow = null;
   const done = new Promise((resolve) => {
     if (!reels.length || reducedMotion()) { resolve(); return; }
@@ -86,19 +88,26 @@ export function spin(root, S, { stops, start, onStop } = {}) {
       const v = M / (T - (2 * D) / 3);
       const italic = !!el.querySelector("i") || ITALIC_TYPES.has(type);
       const capital = /^[A-Z]/.test(el.textContent);
+      const cs = getComputedStyle(el);
+      const color = cs.color;                      // the tint of this part
+      const look = `font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:${cs.fontWeight};` +
+        `font-style:${cs.fontStyle};font-variant-numeric:${cs.fontVariantNumeric};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`;
       const item = (t, cap) => {
         let s = t;
         if (cap && /^[a-z]/.test(s)) s = s[0].toUpperCase() + s.slice(1);
         return italic ? `<i>${esc(s)}</i>` : esc(s);
       };
       const wins = fragments(el, host).map((f, j) => {
-        const terms = pool(S, type, M + 2, (k + 1) * 2654435761 ^ (j + 1) * 40503 ^ (Date.now() & 0xffff));
+        const seed = (k + 1) * 2654435761 ^ (j + 1) * 40503 ^ (Date.now() & 0xffff);
+        const terms = termsOf ? termsOf(el, M + 2, seed) : pool(S, type, M + 2, seed);
         const items = terms.slice(0, M).map((t) => item(t, capital && j === 0));
         items.push(italic ? `<i>${esc(f.text)}</i>` : esc(f.text), item(terms[M] || "", false));
         const win = document.createElement("span");
-        win.className = `reel ${[...el.closest(".strip")?.classList || []].find((c) => /^v\d$/.test(c)) || ""}`;
+        win.className = "reel";
+        win.style.cssText = look;
+        win.style.color = color;
         win.setAttribute("aria-hidden", "true");
-        win.style.cssText = `left:${f.left}px;top:${f.top + f.height / 2 - lh / 2}px;width:${f.width}px;--h:${lh}px`;
+        win.style.cssText += `;left:${f.left}px;top:${f.top + f.height / 2 - lh / 2}px;width:${f.width}px;--h:${lh}px`;
         win.innerHTML = `<span class="reel-track">${items.map((h) => `<span class="reel-item">${h}</span>`).join("")}</span>`;
         host.append(win);
         return win;
@@ -158,6 +167,45 @@ export function defaultStops(n, first = 1000, step = 400, last = 3000) {
   if (n <= 1) return [first];
   const d = Math.min(step, (last - first) / (n - 1));
   return Array.from({ length: n }, (_, k) => Math.round(first + k * d));
+}
+
+// The address spins too: "1." stays, each group of characters is a reel
+// that runs through random characters of the same length (the font is
+// monospaced, so nothing moves sideways). The groups stop left to right,
+// the last one together with the last reel of the title.
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+export function addressHTML(address) {
+  const m = String(address).match(/^(\d+\.)(.*)$/);
+  if (!m) return esc(address);
+  return esc(m[1]) + m[2].split("-").map((g) => `<span class="addr-group">${esc(g)}</span>`).join("-");
+}
+export function spinAddress(el, { stops, start } = {}) {
+  const groups = el.querySelectorAll(".addr-group").length;
+  const first = stops?.[0] ?? 1000, last = stops?.at(-1) ?? 2600;
+  const times = Array.from({ length: groups }, (_, k) => Math.round(groups > 1 ? first + (last - first) * k / (groups - 1) : last));
+  return spin(el, null, {
+    selector: ".addr-group", stops: times, start,
+    terms: (g, n, seed) => {
+      const len = g.textContent.length;
+      let x = seed >>> 0 || 1;
+      return Array.from({ length: n }, () => Array.from({ length: len }, () => {
+        x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+        return CROCKFORD[x % 32];
+      }).join(""));
+    },
+  });
+}
+
+// Spin a title and its address together; one skip stops both.
+export function spinAll(title, S, addrEl, { start } = {}) {
+  const n = title.querySelectorAll(".strip-text[data-type]").length;
+  const stops = defaultStops(n);
+  const a = spin(title, S, { stops, start });
+  const b = addrEl ? spinAddress(addrEl, { stops, start }) : null;
+  return {
+    done: Promise.all([a.done, b?.done]),
+    skip: () => { a.skip(); b?.skip(); },
+  };
 }
 
 // A short spin of one reel, after a strip is turned by hand.
