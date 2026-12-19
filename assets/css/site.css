@@ -522,6 +522,8 @@ figure { margin: 0; }
 
 /* ------------------------------------------------------------ About figures */
 
+/* the one claim of the About page, set off by a rule in the colour of addresses */
+.prose .about-claim { border-left: 2px solid var(--v-addr); padding: 2px 0 2px 18px; margin: 22px 0 26px; }
 .about-fig { margin: 28px 0 32px; }
 .about-fig svg { display: block; width: 100%; height: auto; }
 .about-fig figcaption { font: italic 400 15px/22px var(--serif); color: var(--fg-2); margin-top: 10px; }

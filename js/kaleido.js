@@ -2,11 +2,24 @@
 // triangles, each the mirror image of its neighbours) applied to a
 // generated plate. WebGL when available, canvas 2D otherwise. The source
 // image comes from the seed, so each conjecture has its own kaleidoscope.
+//
+// It moves the way a real one does. The mirrors never move: the lattice of
+// triangles stays where it is on the screen. What turns is the object
+// chamber, the plate the mirrors reflect: it rotates under them (and slides
+// a little), quickly at first, then slower, and comes to rest on the picture
+// that belongs to the seed. So every slice turns on itself, neighbouring
+// slices turn in opposite directions, and the picture as a whole never
+// rotates in one piece.
 
 import { drawPlate } from "./simplicius/plate.js";
 
 const TEX = 512;                       // plate size in pixels (power of two)
 const SQRT3 = Math.sqrt(3);
+const TURN_MS = 2600;                  // how long a turn lasts unless told otherwise
+// The mirrors are the instrument, the same for every picture: one of the
+// three mirror axes through the centre is vertical, so a picture is always
+// symmetric left to right, and the slices keep their place when the seed changes.
+const MIRRORS = Math.PI / 6;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Plates are expensive to paint (a few tens of ms each): keep the last few.
@@ -31,7 +44,7 @@ const FRAG = `precision highp float;
 varying vec2 v;
 uniform sampler2D tex;
 uniform vec2 aspect;      // half-size of the view in tile units
-uniform float rot;        // rotation of the mirrors
+uniform float rot;        // orientation of the mirrors: a constant, never animated
 uniform vec2 off;         // where the fundamental triangle sits on the plate
 uniform float tang;       // rotation of the plate under the mirrors
 uniform float zoom;       // plate units per tile unit
@@ -195,12 +208,27 @@ function initialState(seed, opts) {
   const r = (k) => hash32(`${k}:${seed}`);
   return {
     tiles: opts.tiles ?? 2.6,           // tiles across the longer side
-    rot: r("rot") * Math.PI * 2,
+    rot: MIRRORS,
     tang: r("tang") * Math.PI * 2,
     offX: r("x"), offY: r("y"),
     zoom: 0.34 + r("z") * 0.16,
-    drift: 0.004 + r("d") * 0.004,       // plate units per second
+    // one turn of the object chamber: how far the plate rotates (radians,
+    // either way) and slides (plate units, along dir) before it rests
+    swing: (r("d") < 0.5 ? -1 : 1) * (1.9 + r("sw") * 0.9),
+    slide: 0.05 + r("sl") * 0.05,
     dir: r("dir") * Math.PI * 2,
+  };
+}
+
+// The state k of a turn away from rest (k = 1 where the turn starts, 0 at
+// rest). Only what lies under the mirrors changes; the mirrors do not.
+function turned(rest, k) {
+  if (!k) return rest;
+  return {
+    ...rest,
+    tang: rest.tang - rest.swing * k,
+    offX: rest.offX - Math.cos(rest.dir) * rest.slide * k,
+    offY: rest.offY - Math.sin(rest.dir) * rest.slide * k,
   };
 }
 
@@ -208,9 +236,10 @@ function initialState(seed, opts) {
 
 const live = new Set();
 
-// Mount a still kaleidoscope inside `host` (an element sized by CSS). It does
-// not move: it is redrawn only when its size changes or when the seed does,
-// and a new seed replaces the old picture with a short cross-fade.
+// Mount a kaleidoscope inside `host` (an element sized by CSS). It turns once
+// when it first comes into view and once for every new seed, then it is
+// still: no animation loop runs while it rests. opts.turnMs sets the length
+// of the first turn. With prefers-reduced-motion it does not move at all.
 export function kaleidoscope(host, seed, opts = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "kaleido-canvas";
@@ -223,7 +252,9 @@ export function kaleidoscope(host, seed, opts = {}) {
   const ctx = gl ? null : canvas.getContext("2d");
   let img = plate(seed, opts.texture || (gl ? TEX : 256));
   if (gl) gl.setImage(img);
-  let st = initialState(seed, opts);
+  let st = initialState(seed, opts);   // the picture at rest
+  let cur = st;                        // what is on the screen now
+  let anim = null, raf = 0, io = null;
   let w = 0, h = 0;
 
   const resize = () => {
@@ -235,14 +266,35 @@ export function kaleidoscope(host, seed, opts = {}) {
   };
   const render = () => {
     if (!w) resize();
-    if (gl) gl.draw(st, w, h); else draw2D(ctx, img, st, w, h);
+    if (gl) gl.draw(cur, w, h); else draw2D(ctx, img, cur, w, h);
   };
   const ro = new ResizeObserver(() => { if (resize()) render(); });
   ro.observe(host);
 
+  // One turn of the object chamber, ending at rest. The speed falls off
+  // steadily, like something spun by hand and left alone.
+  const frame = (now) => {
+    raf = 0;
+    if (!anim) return;
+    const p = Math.min(1, (now - anim.t0) / anim.ms);
+    cur = turned(st, (1 - p) * (1 - p) * anim.amount);
+    render();
+    if (p < 1) raf = requestAnimationFrame(frame);
+    else { anim = null; cur = st; }
+  };
+  const turn = ({ ms = TURN_MS, amount = 1 } = {}) => {
+    io?.disconnect(); io = null;
+    if (reducedMotion() || !(ms > 0)) { anim = null; cur = st; render(); return; }
+    anim = { t0: performance.now(), ms, amount };
+    cur = turned(st, amount);
+    render();
+    if (!raf) raf = requestAnimationFrame(frame);
+  };
+
   const api = {
-    // a new picture, as when the home page draws another conjecture
-    setSeed(newSeed) {
+    // a new picture, as when the home page draws another conjecture: the
+    // new plate comes in while the chamber turns ({ ms, amount } as in turn)
+    setSeed(newSeed, how) {
       if (newSeed === seed) return;
       let ghost = null;
       if (w && !reducedMotion()) {
@@ -258,16 +310,29 @@ export function kaleidoscope(host, seed, opts = {}) {
       img = plate(seed, opts.texture || (gl ? TEX : 256));
       if (gl) gl.setImage(img);
       st = initialState(seed, opts);
-      render();
+      turn(how);
       if (ghost) {
         requestAnimationFrame(() => requestAnimationFrame(() => ghost.classList.add("gone")));
         setTimeout(() => ghost.remove(), 400);
       }
     },
-    destroy() { ro.disconnect(); live.delete(api); },
+    destroy() {
+      ro.disconnect(); io?.disconnect(); io = null;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0; anim = null;
+      live.delete(api);
+    },
   };
   live.add(api);
-  render();
+  // the first turn waits until the picture is on the screen
+  const first = { ms: opts.turnMs };
+  if (reducedMotion()) render();
+  else if ("IntersectionObserver" in window) {
+    cur = turned(st, 1);
+    render();
+    io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) turn(first); }, { threshold: 0.15 });
+    io.observe(host);
+  } else turn(first);
   return api;
 }
 

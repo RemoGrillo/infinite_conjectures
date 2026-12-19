@@ -71,7 +71,8 @@ export async function render(app, { token }) {
       Their legend distinguishes what was seen (solid) from what is proposed (dashed); nothing was seen, so everything is dashed.
       Each conjecture also has a kaleidoscope: a three-mirror kaleidoscope (a tiling of equilateral triangles, each the mirror
       image of its neighbours) laid over a texture painted from the address, in the manner of a natural-history plate: warped noise,
-      wing veins and bands, eyespots, petals, a printing grain. It is a still picture, and no image is downloaded.</p>
+      wing veins and bands, eyespots, petals, a printing grain. It moves as a real one does: the mirrors stay where they are, and
+      the texture under them turns, slows and comes to rest. No image is downloaded.</p>
     <p>On the home page, and when you ask for a random conjecture, the movable parts of the title spin like the reels of a slot
       machine and stop one after the other, and so do the groups of characters of the address. The animation is staging only: the conjecture, and its address, were drawn before the
       first reel moved.</p>

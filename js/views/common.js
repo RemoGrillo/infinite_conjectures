@@ -21,7 +21,8 @@ export function roman(n) {
 }
 
 // Kaleidoscopes: <div data-kaleido="seed" data-k="still|live|round"> placeholders, mounted after render.
-// All are still pictures; "live" ones change picture when the conjecture does.
+// Each turns once under its fixed mirrors when it comes into view, then rests; "live" ones
+// turn again, onto a new picture, when the conjecture changes. opts.turnMs: length of the first turn.
 export function mountKaleidoscopes(root, opts = {}) {
   const out = [];
   for (const el of root.querySelectorAll("[data-kaleido]")) {

@@ -4,7 +4,7 @@
 
 import { esc, fmtBig, roman, ARROW, mountKaleidoscopes } from "./common.js";
 import { stripsHTML, wireStrips } from "./strips.js";
-import { spinAll, spinAddress, addressHTML, nudge } from "./reels.js";
+import { spinAll, spinAddress, addressHTML, nudge, defaultStops } from "./reels.js";
 
 // the mark of Simplicius: a hexagon, as in a gallery of the Library of Babel
 const HEX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.2 20.5 7.1v9.8L12 21.8 3.5 16.9V7.1Z"/><path d="M12 6.4 16.9 9.2v5.6L12 17.6 7.1 14.8V9.2Z" stroke-width="1.1"/></svg>`;
@@ -49,7 +49,9 @@ export async function render(app, { token }) {
   const meta = app.main.querySelector("#meta");
   const said = app.main.querySelector("#said");
   const read = app.main.querySelector("#read");
-  const [kal] = mountKaleidoscopes(app.main);
+  // the kaleidoscope turns for as long as the reels do, and rests with the last one
+  const reelTime = (s) => defaultStops(s.segments.filter((g) => g.slot !== undefined).length).at(-1);
+  const [kal] = mountKaleidoscopes(app.main, { turnMs: reelTime(sum) });
 
   // the address is in the page from the start (its groups spin with the title)
   const setMeta = () => {
@@ -107,7 +109,7 @@ export async function render(app, { token }) {
     if (!s) s = await S.summaryAt(S.randomAddress());
     if (!app.current(token)) return;
     sum = s; address = s.address;
-    kal?.setSeed(address);
+    kal?.setSeed(address, { ms: reelTime(s) });
     play(start);
   });
 
@@ -119,7 +121,7 @@ export async function render(app, { token }) {
     sum = s; address = next;
     conj.innerHTML = stripsHTML(sum.segments);
     conj.querySelector(`.strip[data-slot="${slot}"] .flip[data-d="${d}"]`)?.focus({ preventScroll: true });
-    kal?.setSeed(address);
+    kal?.setSeed(address, { ms: 900, amount: 0.35 });   // a short turn, like the single reel
     const r = nudge(conj, S, slot);
     const a = spinAddress(setMeta(), { stops: [300, 700] });
     await Promise.all([r?.done, a.done]);
