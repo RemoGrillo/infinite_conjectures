@@ -551,3 +551,4 @@ figure { margin: 0; }
   .about-fig svg { margin: 0 -20px; width: calc(100% + 40px); max-width: none; }
   .about-fig .af-bg { rx: 0; }
 }
+.about-fig text.it { font-style: italic; }
